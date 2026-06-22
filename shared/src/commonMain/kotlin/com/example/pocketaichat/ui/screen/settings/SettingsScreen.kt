@@ -1,0 +1,252 @@
+package com.example.pocketaichat.ui.screen.settings
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import cafe.adriel.voyager.core.screen.Screen
+import cafe.adriel.voyager.koin.koinScreenModel
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
+import com.example.pocketaichat.ui.screen.models.ModelManagerScreen
+import com.example.pocketaichat.ui.theme.*
+import com.example.pocketaichat.ui.viewmodel.SettingsViewModel
+
+class SettingsScreen : Screen {
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    override fun Content() {
+        val viewModel = koinScreenModel<SettingsViewModel>()
+        val uiState by viewModel.uiState.collectAsState()
+        val navigator = LocalNavigator.currentOrThrow
+
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            "Settings",
+                            style = MaterialTheme.typography.headlineMedium
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { navigator.pop() }) {
+                            Text("←", style = MaterialTheme.typography.titleLarge)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
+                )
+            },
+            containerColor = MaterialTheme.colorScheme.background
+        ) { paddingValues ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // ── Model Section ──
+                SettingsSection(title = "Model") {
+                    ListItem(
+                        headlineContent = { Text("Active Model") },
+                        supportingContent = {
+                            Text(
+                                uiState.activeModelId ?: "No model selected",
+                                color = if (uiState.activeModelId != null) PrimaryCyan
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        modifier = Modifier.padding(vertical = 2.dp)
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ListItem(
+                        headlineContent = { Text("Manage Models") },
+                        supportingContent = { Text("Download, delete, or switch models") },
+                        trailingContent = { Text("→", color = PrimaryCyan) },
+                        modifier = Modifier
+                            .padding(vertical = 2.dp)
+                            .let { modifier ->
+                                modifier
+                            }
+                    )
+                    Button(
+                        onClick = { navigator.push(ModelManagerScreen()) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PrimaryCyan.copy(alpha = 0.15f),
+                            contentColor = PrimaryCyan
+                        )
+                    ) {
+                        Text("Open Model Manager")
+                    }
+                }
+
+                // ── Inference Section ──
+                SettingsSection(title = "Inference") {
+                    // Temperature
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "Temperature",
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Text(
+                                "%.2f".format(uiState.inferenceConfig.temperature),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = PrimaryCyan
+                            )
+                        }
+                        Text(
+                            "Higher = more creative, Lower = more focused",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Slider(
+                            value = uiState.inferenceConfig.temperature,
+                            onValueChange = { viewModel.updateTemperature(it) },
+                            valueRange = 0f..2f,
+                            steps = 19,
+                            colors = SliderDefaults.colors(
+                                thumbColor = PrimaryCyan,
+                                activeTrackColor = PrimaryCyan
+                            )
+                        )
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    // Max Tokens
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "Max Tokens",
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Text(
+                                "${uiState.inferenceConfig.maxTokens}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = PrimaryCyan
+                            )
+                        }
+                        Slider(
+                            value = uiState.inferenceConfig.maxTokens.toFloat(),
+                            onValueChange = { viewModel.updateMaxTokens(it.toInt()) },
+                            valueRange = 128f..4096f,
+                            steps = 30,
+                            colors = SliderDefaults.colors(
+                                thumbColor = PrimaryCyan,
+                                activeTrackColor = PrimaryCyan
+                            )
+                        )
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    // Top-K
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Top-K", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "${uiState.inferenceConfig.topK}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = PrimaryCyan
+                            )
+                        }
+                        Slider(
+                            value = uiState.inferenceConfig.topK.toFloat(),
+                            onValueChange = { viewModel.updateTopK(it.toInt()) },
+                            valueRange = 1f..100f,
+                            steps = 98,
+                            colors = SliderDefaults.colors(
+                                thumbColor = PrimaryCyan,
+                                activeTrackColor = PrimaryCyan
+                            )
+                        )
+                    }
+                }
+
+                // ── Appearance Section ──
+                SettingsSection(title = "Appearance") {
+                    ListItem(
+                        headlineContent = { Text("Dark Theme") },
+                        trailingContent = {
+                            Switch(
+                                checked = uiState.isDarkTheme,
+                                onCheckedChange = { viewModel.toggleTheme() },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = PrimaryCyan,
+                                    checkedTrackColor = PrimaryCyan.copy(alpha = 0.3f)
+                                )
+                            )
+                        }
+                    )
+                }
+
+                // ── About Section ──
+                SettingsSection(title = "About") {
+                    ListItem(
+                        headlineContent = { Text("PocketAI Chat") },
+                        supportingContent = { Text("Version 1.0.0") }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ListItem(
+                        headlineContent = { Text("Powered by") },
+                        supportingContent = {
+                            Text("MediaPipe LLM Inference + Compose Multiplatform")
+                        }
+                    )
+                }
+
+                Spacer(Modifier.height(32.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = PrimaryCyan,
+            modifier = Modifier.padding(bottom = 8.dp, start = 4.dp)
+        )
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            )
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                content = content
+            )
+        }
+    }
+}
