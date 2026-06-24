@@ -87,6 +87,9 @@ kotlin {
 
             // Preferences
             implementation(libs.multiplatform.settings)
+
+            // Markdown
+            implementation(libs.markdown.renderer.m3)
         }
 
         androidMain.dependencies {

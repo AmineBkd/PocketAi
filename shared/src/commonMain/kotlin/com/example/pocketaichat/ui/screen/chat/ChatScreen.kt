@@ -173,11 +173,6 @@ class ChatScreen : Screen {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(
-                            text = "✨",
-                            style = MaterialTheme.typography.displayLarge,
-                            color = PrimaryCyan.copy(alpha = 0.5f)
-                        )
                         Spacer(Modifier.height(16.dp))
                         Text(
                             text = "Start a conversation",

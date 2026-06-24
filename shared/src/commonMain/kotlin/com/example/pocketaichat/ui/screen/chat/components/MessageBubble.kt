@@ -14,6 +14,9 @@ import androidx.compose.ui.unit.dp
 import com.example.pocketaichat.data.model.ChatMessage
 import com.example.pocketaichat.data.model.MessageRole
 import com.example.pocketaichat.ui.theme.*
+import com.mikepenz.markdown.m3.Markdown
+import com.mikepenz.markdown.m3.markdownColor
+import com.mikepenz.markdown.m3.markdownTypography
 
 @Composable
 fun MessageBubble(
@@ -30,14 +33,9 @@ fun MessageBubble(
         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
         verticalAlignment = Alignment.Top
     ) {
+        // Empty space instead of Sparkle emoji
         if (!isUser) {
-            // AI Sparkle Avatar
-            Text(
-                text = "✨",
-                style = MaterialTheme.typography.titleMedium,
-                color = if (isError) ErrorRed else PrimaryCyan,
-                modifier = Modifier.padding(end = 12.dp, top = 2.dp)
-            )
+            Spacer(modifier = Modifier.width(4.dp))
         }
 
         Box(
@@ -70,14 +68,26 @@ fun MessageBubble(
             if (message.isStreaming && message.content.isEmpty()) {
                 TypingIndicator()
             } else {
-                Text(
-                    text = message.content,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = when {
-                        isError -> ErrorRed
-                        else -> TextPrimaryDark
-                    }
-                )
+                if (isUser) {
+                    Text(
+                        text = message.content,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = when {
+                            isError -> ErrorRed
+                            else -> TextPrimaryDark
+                        }
+                    )
+                } else {
+                    Markdown(
+                        content = message.content,
+                        colors = markdownColor(
+                            text = if (isError) ErrorRed else TextPrimaryDark
+                        ),
+                        typography = markdownTypography(
+                            text = MaterialTheme.typography.bodyLarge
+                        )
+                    )
+                }
             }
         }
     }
