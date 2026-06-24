@@ -28,41 +28,31 @@ class ModelRepository(
     }
 
     private fun loadBuiltInCatalog() {
-        // Built-in catalog of MediaPipe-compatible models
         val catalog = listOf(
             AiModel(
-                id = "gemma-2b-it-gpu-int4",
-                name = "Gemma 2B",
-                description = "Google's lightweight 2B parameter model, optimized for instruction following. Great balance of speed and quality.",
-                sizeBytes = 1_350_000_000L,
-                downloadUrl = "https://huggingface.co/alexdlov/gemma-2b-it-gpu-int4.bin/resolve/main/gemma-2b-it-gpu-int4.bin",
+                id = "gemma3-1b-it-int4",
+                name = "Gemma 3 1B",
+                description = "Google's newest Gemma 3 generation, ultra-compact 1B model. Fast inference, ideal for mobile devices.",
+                sizeBytes = 554_661_243L,
+                downloadUrl = "https://drive.google.com/file/d/118m6_WUlarBbr-5MAGCoB1qLoVlSTwlB/view?usp=share_link",
                 quantization = "INT4",
                 recommended = true,
-                minRamGb = 4,
-                architecture = "gemma"
+                minRamGb = 3,
+                architecture = "gemma3",
+                fileExtension = "litertlm"
             ),
             AiModel(
-                id = "gemma-2b-it-gpu-int8",
-                name = "Gemma 2B (HQ)",
-                description = "Higher precision Gemma variant. (Note: Official URL is gated. Please manually download from Kaggle or HuggingFace)",
-                sizeBytes = 2_500_000_000L,
-                downloadUrl = "https://storage.googleapis.com/mediapipe-models/llm_inference/gemma_2b_it_gpu_int8/float32/latest/gemma-2b-it-gpu-int8.bin",
-                quantization = "INT8",
-                recommended = false,
-                minRamGb = 6,
-                architecture = "gemma"
-            ),
-            AiModel(
-                id = "gemma-3-1b-it-int4",
-                name = "Gemma 3 1B",
-                description = "Newest Gemma 3 generation, ultra-compact 1B model. (Note: Official URL is gated. Please manually download from Kaggle or HuggingFace)",
-                sizeBytes = 780_000_000L,
-                downloadUrl = "https://storage.googleapis.com/mediapipe-models/llm_inference/gemma3_1b_it_int4/float32/latest/gemma3-1b-it-int4.task",
+                id = "gemma-4-e2b-it",
+                name = "Gemma 4 E2B",
+                description = "Latest Gemma 4 generation with enhanced reasoning.",
+                sizeBytes = 2_588_147_712L,
+                downloadUrl = "https://drive.google.com/file/d/1QJcvHLtRU6TeMzgNZEfwDrZ8wl41tGvT/view?usp=share_link",
                 quantization = "INT4",
                 recommended = false,
-                minRamGb = 3,
-                architecture = "gemma3"
-            )
+                minRamGb = 4,
+                architecture = "gemma4",
+                fileExtension = "litertlm"
+            ),
         )
         _catalogModels.value = catalog
     }
@@ -70,7 +60,7 @@ class ModelRepository(
     fun refreshDownloadedModels() {
         val modelsDir = platformStorage.getModelsDirectory()
         val downloaded = _catalogModels.value.map { model ->
-            val expectedPath = "$modelsDir/${model.id}.task"
+            val expectedPath = "$modelsDir/${model.id}.${model.fileExtension}"
             if (platformStorage.fileExists(expectedPath)) {
                 model.copy(
                     isDownloaded = true,

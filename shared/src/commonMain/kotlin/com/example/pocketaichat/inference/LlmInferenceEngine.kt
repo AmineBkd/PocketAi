@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Platform-agnostic interface for LLM inference operations.
  * Each platform provides its own actual implementation using the
- * appropriate native SDK (MediaPipe on Android/iOS, JS API on Web).
+ * appropriate native SDK (LiteRT-LM on Android, etc.).
  */
 interface LlmInferenceEngine {
 

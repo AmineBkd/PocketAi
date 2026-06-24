@@ -83,7 +83,7 @@ class ModelManagerViewModel(
         if (downloadJobs.containsKey(model.id)) return // Already downloading
 
         val job = screenModelScope.launch {
-            downloadService.downloadModel(model.id, model.downloadUrl)
+            downloadService.downloadModel(model.id, model.downloadUrl, model.fileExtension)
                 .collect { state ->
                     modelRepository.updateDownloadState(model.id, state)
 

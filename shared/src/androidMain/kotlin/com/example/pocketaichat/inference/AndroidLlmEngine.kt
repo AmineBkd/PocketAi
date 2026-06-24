@@ -1,98 +1,125 @@
 package com.example.pocketaichat.inference
 
-import android.content.Context
 import com.example.pocketaichat.data.model.InferenceConfig
-import com.google.mediapipe.tasks.genai.llminference.LlmInference
+import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.SamplerConfig
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
-class AndroidLlmEngine(private val context: Context) : LlmInferenceEngine {
+class AndroidLlmEngine : LlmInferenceEngine {
 
-    private var llmInference: LlmInference? = null
-    private var isGenerating = false
+    private var engine: Engine? = null
+    private var currentModelPath: String? = null
+    private var currentConfig: InferenceConfig = InferenceConfig()
 
     override val isModelLoaded: Boolean
-        get() = llmInference != null
+        get() = engine != null
 
     override suspend fun loadModel(modelPath: String, config: InferenceConfig) {
         withContext(Dispatchers.IO) {
             // Unload existing model first
-            llmInference?.close()
-            llmInference = null
+            engine?.close()
+            engine = null
 
-            val options = LlmInference.LlmInferenceOptions.builder()
-                .setModelPath(modelPath)
-                .setMaxTokens(config.maxTokens)
-                .setMaxTopK(config.topK)
-                .build()
-
-            llmInference = LlmInference.createFromOptions(context, options)
+            var newEngine: Engine? = null
+            try {
+                // Try GPU backend first
+                val engineConfig = EngineConfig(
+                    modelPath = modelPath,
+                    backend = com.google.ai.edge.litertlm.Backend.GPU()
+                )
+                newEngine = Engine(engineConfig)
+                newEngine.initialize()
+            } catch (e: Exception) {
+                // Fallback to CPU backend if GPU compilation fails (e.g. missing OpenCL ops)
+                e.printStackTrace()
+                val engineConfig = EngineConfig(
+                    modelPath = modelPath
+                )
+                newEngine = Engine(engineConfig)
+                newEngine.initialize()
+            }
+            
+            engine = newEngine
+            currentModelPath = modelPath
+            currentConfig = config
         }
     }
 
-    override fun generateResponse(prompt: String): Flow<String> = callbackFlow {
-        val engine = llmInference
+    override fun generateResponse(prompt: String): Flow<String> = flow<String> {
+        val eng = engine
             ?: throw IllegalStateException("Model not loaded. Call loadModel() first.")
 
-        isGenerating = true
-
-        val future = engine.generateResponseAsync(prompt) { partialResult, done ->
-            if (isGenerating) {
-                partialResult?.let { trySend(it) }
-                if (done) {
-                    isGenerating = false
-                    close()
-                }
-            }
-        }
-        
-        future.addListener(
-            {
-                try {
-                    future.get()
-                } catch (e: Exception) {
-                    isGenerating = false
-                    close(e)
-                }
-            },
-            { it.run() }
+        val samplerConfig = SamplerConfig(
+            temperature = currentConfig.temperature.toDouble(),
+            topK = currentConfig.topK,
+            topP = currentConfig.topP.toDouble()
         )
 
-        awaitClose {
-            isGenerating = false
+        val conversationConfig = ConversationConfig(
+            samplerConfig = samplerConfig
+        )
+
+        val conversation = eng.createConversation(conversationConfig)
+        try {
+            conversation.sendMessageAsync(prompt).collect { message ->
+                val text = message.contents.contents
+                    .filterIsInstance<com.google.ai.edge.litertlm.Content.Text>()
+                    .joinToString("") { it.text }
+                if (text.isNotEmpty()) {
+                    emit(text)
+                }
+            }
+        } finally {
+            conversation.close()
         }
-    }
+    }.flowOn(Dispatchers.IO)
 
     override suspend fun generateResponseComplete(prompt: String): String {
-        val engine = llmInference
+        val eng = engine
             ?: throw IllegalStateException("Model not loaded. Call loadModel() first.")
 
         return withContext(Dispatchers.IO) {
-            suspendCancellableCoroutine { continuation ->
-                try {
-                    val response = engine.generateResponse(prompt)
-                    continuation.resume(response)
-                } catch (e: Exception) {
-                    continuation.resumeWithException(e)
+            val samplerConfig = SamplerConfig(
+                temperature = currentConfig.temperature.toDouble(),
+                topK = currentConfig.topK,
+                topP = currentConfig.topP.toDouble()
+            )
+
+            val conversationConfig = ConversationConfig(
+                samplerConfig = samplerConfig
+            )
+
+            val conversation = eng.createConversation(conversationConfig)
+            try {
+                val result = StringBuilder()
+                conversation.sendMessageAsync(prompt).collect { message ->
+                    val text = message.contents.contents
+                        .filterIsInstance<com.google.ai.edge.litertlm.Content.Text>()
+                        .joinToString("") { it.text }
+                    result.append(text)
                 }
+                result.toString()
+            } finally {
+                conversation.close()
             }
         }
     }
 
     override fun cancelGeneration() {
-        isGenerating = false
+        // LiteRT-LM handles cancellation via coroutine cancellation
     }
 
     override suspend fun unloadModel() {
         withContext(Dispatchers.IO) {
-            llmInference?.close()
-            llmInference = null
+            engine?.close()
+            engine = null
+            currentModelPath = null
         }
     }
 }

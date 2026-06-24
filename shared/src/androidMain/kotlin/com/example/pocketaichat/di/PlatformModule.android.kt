@@ -7,5 +7,5 @@ import org.koin.dsl.module
 
 actual fun platformModule(): Module = module {
     single { PlatformStorage(get()) }
-    single { LlmEngineFactory(get()) }
+    single { LlmEngineFactory() }
 }

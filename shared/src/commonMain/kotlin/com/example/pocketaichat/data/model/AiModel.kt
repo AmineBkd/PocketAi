@@ -13,6 +13,7 @@ data class AiModel(
     val recommended: Boolean = false,
     val minRamGb: Int = 4,
     val architecture: String = "gemma",
+    val fileExtension: String = "task",
     // Local state (not from catalog)
     val isDownloaded: Boolean = false,
     val localPath: String? = null,
