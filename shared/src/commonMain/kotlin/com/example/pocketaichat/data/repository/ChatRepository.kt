@@ -13,8 +13,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import com.example.pocketaichat.inference.LlmInferenceEngine
 import com.example.pocketaichat.data.model.AiModel
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
 
-class ChatRepository {
+class ChatRepository(
+    private val preferencesRepository: PreferencesRepository,
+    private val json: Json
+) {
 
     private val _conversations = MutableStateFlow<List<Conversation>>(emptyList())
     val conversations: StateFlow<List<Conversation>> = _conversations.asStateFlow()
@@ -28,10 +33,44 @@ class ChatRepository {
     private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var generationJob: Job? = null
 
+    init {
+        loadConversations()
+    }
+
+    private fun loadConversations() {
+        try {
+            val savedJson = preferencesRepository.savedConversationsJson
+            if (!savedJson.isNullOrBlank()) {
+                val parsed = json.decodeFromString<List<Conversation>>(savedJson)
+                _conversations.value = parsed
+                _activeConversation.value = parsed.maxByOrNull { it.updatedAt } ?: parsed.firstOrNull()
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            // If parsing fails, reset
+            preferencesRepository.savedConversationsJson = null
+        }
+    }
+
+    private fun saveConversations() {
+        try {
+            val currentConvos = _conversations.value
+            if (currentConvos.isEmpty()) {
+                preferencesRepository.savedConversationsJson = null
+            } else {
+                val encoded = json.encodeToString(currentConvos)
+                preferencesRepository.savedConversationsJson = encoded
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     fun createConversation(modelId: String): Conversation {
         val conversation = Conversation.create(modelId)
         _conversations.update { it + conversation }
         _activeConversation.value = conversation
+        saveConversations()
         return conversation
     }
 
@@ -61,6 +100,7 @@ class ChatRepository {
                 }
             }
         }
+        saveConversations()
     }
 
     fun updateLastMessage(conversationId: String, updatedMessage: ChatMessage) {
@@ -97,6 +137,7 @@ class ChatRepository {
                 }
             }
         }
+        saveConversations()
         inferenceEngine?.clearHistory(conversationId)
     }
 
@@ -105,6 +146,7 @@ class ChatRepository {
         if (_activeConversation.value?.id == conversationId) {
             _activeConversation.value = _conversations.value.firstOrNull()
         }
+        saveConversations()
         inferenceEngine?.clearHistory(conversationId)
     }
 
@@ -162,6 +204,7 @@ class ChatRepository {
                 updateLastMessage(conversationId, errorMsg)
             } finally {
                 _isGenerating.value = false
+                saveConversations()
             }
         }
     }

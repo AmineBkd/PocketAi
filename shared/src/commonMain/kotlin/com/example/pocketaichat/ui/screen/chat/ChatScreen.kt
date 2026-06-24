@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,10 +49,58 @@ class ChatScreen : Screen {
             }
         }
 
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
+        val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+        val coroutineScope = rememberCoroutineScope()
+
+        ModalNavigationDrawer(
+            drawerState = drawerState,
+            drawerContent = {
+                ModalDrawerSheet(
+                    drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    Spacer(Modifier.height(16.dp))
+                    Button(
+                        onClick = {
+                            viewModel.createNewChat()
+                            coroutineScope.launch { drawerState.close() }
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    ) {
+                        Text("+ New Chat")
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    HorizontalDivider()
+                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        items(uiState.conversations) { convo ->
+                            val isActive = convo.id == uiState.activeConversationId
+                            NavigationDrawerItem(
+                                label = { Text(convo.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                selected = isActive,
+                                onClick = {
+                                    viewModel.switchChat(convo.id)
+                                    coroutineScope.launch { drawerState.close() }
+                                },
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                badge = {
+                                    IconButton(onClick = { viewModel.deleteChat(convo.id) }) {
+                                        Text("×", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        ) {
+            Scaffold(
+                topBar = {
+                    TopAppBar(
+                        navigationIcon = {
+                            IconButton(onClick = { coroutineScope.launch { drawerState.open() } }) {
+                                Text("☰", style = MaterialTheme.typography.titleLarge)
+                            }
+                        },
+                        title = {
                         // Model selector pill
                         Box(
                             modifier = Modifier
@@ -82,6 +131,9 @@ class ChatScreen : Screen {
                         }
                     },
                     actions = {
+                        IconButton(onClick = viewModel::exportCurrentChat) {
+                            Text("⬇", style = MaterialTheme.typography.titleLarge)
+                        }
                         IconButton(onClick = {
                             navigator.push(SettingsScreen())
                         }) {
@@ -101,9 +153,9 @@ class ChatScreen : Screen {
                     onStop = viewModel::stopGeneration,
                     isGenerating = uiState.isGenerating
                 )
-            },
-            containerColor = MaterialTheme.colorScheme.background
-        ) { paddingValues ->
+                },
+                containerColor = MaterialTheme.colorScheme.background
+            ) { paddingValues ->
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -132,7 +184,7 @@ class ChatScreen : Screen {
                         Spacer(Modifier.height(8.dp))
                         Text(
                             text = if (uiState.currentModel != null)
-                                "Using ${uiState.currentModel!!.name}"
+                                uiState.currentModel!!.name
                             else
                                 "Download a model to get started",
                             style = MaterialTheme.typography.bodyMedium,
@@ -156,19 +208,21 @@ class ChatScreen : Screen {
                     }
                 } else {
                     // Messages list
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(vertical = 8.dp)
-                    ) {
-                        items(
-                            items = uiState.messages,
-                            key = { it.id }
-                        ) { message ->
-                            MessageBubble(
-                                message = message,
-                                modifier = Modifier.animateItem()
-                            )
+                    key(uiState.activeConversationId) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(vertical = 8.dp)
+                        ) {
+                            items(
+                                items = uiState.messages,
+                                key = { it.id }
+                            ) { message ->
+                                MessageBubble(
+                                    message = message,
+                                    modifier = Modifier.animateItem()
+                                )
+                            }
                         }
                     }
                 }
@@ -218,7 +272,27 @@ class ChatScreen : Screen {
                         Text(error, color = TextPrimaryDark)
                     }
                 }
+
+                // Export snackbar
+                uiState.exportMessage?.let { msg ->
+                    Snackbar(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(16.dp),
+                        action = {
+                            TextButton(onClick = viewModel::dismissExportMessage) {
+                                Text("Dismiss", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            }
+                        },
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(msg, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
             }
+        }
+        
+        // ModalNavigationDrawer close bracket
         }
 
         // Model switcher bottom sheet

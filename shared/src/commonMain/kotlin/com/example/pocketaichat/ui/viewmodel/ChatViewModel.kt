@@ -13,6 +13,9 @@ import kotlinx.coroutines.launch
 
 data class ChatUiState(
     val messages: List<ChatMessage> = emptyList(),
+    val conversations: List<com.example.pocketaichat.data.model.Conversation> = emptyList(),
+    val activeConversationId: String? = null,
+    val exportMessage: String? = null,
     val isGenerating: Boolean = false,
     val inputText: String = "",
     val currentModel: AiModel? = null,
@@ -26,7 +29,8 @@ class ChatViewModel(
     private val chatRepository: ChatRepository,
     private val modelRepository: ModelRepository,
     private val preferencesRepository: PreferencesRepository,
-    private val inferenceEngine: LlmInferenceEngine
+    private val inferenceEngine: LlmInferenceEngine,
+    private val fileExporter: com.example.pocketaichat.data.local.FileExporter
 ) : ScreenModel {
 
     private val _uiState = MutableStateFlow(ChatUiState())
@@ -52,17 +56,48 @@ class ChatViewModel(
         val activeConversation = chatRepository.activeConversation.value
         if (activeConversation != null) {
             conversationId = activeConversation.id
-            _uiState.update { it.copy(messages = activeConversation.messages) }
+            _uiState.update { 
+                it.copy(
+                    messages = activeConversation.messages,
+                    activeConversationId = activeConversation.id
+                ) 
+            }
         } else {
             val convo = chatRepository.createConversation(activeModelId ?: "")
             conversationId = convo.id
+            _uiState.update { 
+                it.copy(
+                    activeConversationId = convo.id
+                ) 
+            }
         }
 
-        // Observe conversation updates
+        // Observe conversations list
+        screenModelScope.launch {
+            chatRepository.conversations.collect { convos ->
+                _uiState.update { it.copy(conversations = convos) }
+            }
+        }
+
+        // Observe active conversation updates
         screenModelScope.launch {
             chatRepository.activeConversation.collect { convo ->
-                if (convo != null && convo.id == conversationId) {
-                    _uiState.update { it.copy(messages = convo.messages) }
+                if (convo != null) {
+                    conversationId = convo.id
+                    _uiState.update { 
+                        it.copy(
+                            messages = convo.messages,
+                            activeConversationId = convo.id
+                        ) 
+                    }
+                } else {
+                    conversationId = null
+                    _uiState.update { 
+                        it.copy(
+                            messages = emptyList(),
+                            activeConversationId = null
+                        ) 
+                    }
                 }
             }
         }
@@ -83,7 +118,13 @@ class ChatViewModel(
         val text = _uiState.value.inputText.trim()
         if (text.isEmpty() || _uiState.value.isGenerating) return
 
-        val convId = conversationId ?: return
+        var convId = conversationId
+        if (convId == null) {
+            val activeModelId = preferencesRepository.activeModelId
+            val newConvo = chatRepository.createConversation(activeModelId ?: "")
+            convId = newConvo.id
+            conversationId = convId
+        }
         
         _uiState.update { it.copy(inputText = "", error = null) }
         
@@ -102,6 +143,55 @@ class ChatViewModel(
 
     fun clearChat() {
         conversationId?.let { chatRepository.clearConversation(it, inferenceEngine) }
+    }
+
+    fun createNewChat() {
+        val activeModelId = preferencesRepository.activeModelId
+        chatRepository.createConversation(activeModelId ?: "")
+    }
+
+    fun switchChat(newConversationId: String) {
+        if (newConversationId != conversationId) {
+            chatRepository.setActiveConversation(newConversationId)
+        }
+    }
+
+    fun deleteChat(targetConversationId: String) {
+        chatRepository.deleteConversation(targetConversationId, inferenceEngine)
+    }
+
+    fun exportCurrentChat() {
+        val convoId = conversationId ?: return
+        val currentConvo = _uiState.value.conversations.find { it.id == convoId } ?: return
+        
+        val markdownContent = buildString {
+            append("# ${currentConvo.title}\n\n")
+            for (msg in currentConvo.messages) {
+                if (msg.role == com.example.pocketaichat.data.model.MessageRole.AI && msg.content.isBlank()) continue
+                
+                val roleName = if (msg.role == com.example.pocketaichat.data.model.MessageRole.USER) "User" else "AI"
+                append("**$roleName**:\n${msg.content}\n\n")
+            }
+        }
+        
+        val timestamp = kotlinx.datetime.Clock.System.now().toEpochMilliseconds()
+        val filename = "PocketAiChat_${timestamp}.md"
+        
+        val success = fileExporter.exportMarkdown(filename, markdownContent)
+        if (success) {
+            _uiState.update { it.copy(exportMessage = "Chat exported as $filename successfully") }
+        } else {
+            _uiState.update { it.copy(exportMessage = "Failed to export chat") }
+        }
+
+        screenModelScope.launch {
+            kotlinx.coroutines.delay(3000)
+            dismissExportMessage()
+        }
+    }
+
+    fun dismissExportMessage() {
+        _uiState.update { it.copy(exportMessage = null) }
     }
 
     fun toggleModelSwitcher() {

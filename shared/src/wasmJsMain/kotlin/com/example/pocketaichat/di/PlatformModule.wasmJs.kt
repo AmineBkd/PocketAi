@@ -7,5 +7,6 @@ import org.koin.dsl.module
 
 actual fun platformModule(): Module = module {
     single { PlatformStorage() }
+    single { com.example.pocketaichat.data.local.FileExporter() }
     single { LlmEngineFactory() }
 }

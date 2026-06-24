@@ -41,7 +41,7 @@ val appModule = module {
 
     // Repositories
     single { ModelRepository(get()) }
-    single { ChatRepository() }
+    single { ChatRepository(get(), get()) }
     single { PreferencesRepository() }
 
     // Download service
@@ -51,7 +51,7 @@ val appModule = module {
     single { get<LlmEngineFactory>().create() }
 
     // ViewModels (Voyager ScreenModel - use factory for fresh instances)
-    factory { ChatViewModel(get(), get(), get(), get()) }
+    factory { ChatViewModel(get(), get(), get(), get(), get()) }
     factory { ModelManagerViewModel(get(), get(), get()) }
     factory { OnboardingViewModel(get(), get()) }
     factory { SettingsViewModel(get()) }

@@ -69,16 +69,6 @@ class SettingsScreen : Screen {
                         modifier = Modifier.padding(vertical = 2.dp)
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    ListItem(
-                        headlineContent = { Text("Manage Models") },
-                        supportingContent = { Text("Download, delete, or switch models") },
-                        trailingContent = { Text("→", color = PrimaryCyan) },
-                        modifier = Modifier
-                            .padding(vertical = 2.dp)
-                            .let { modifier ->
-                                modifier
-                            }
-                    )
                     Button(
                         onClick = { navigator.push(ModelManagerScreen()) },
                         modifier = Modifier

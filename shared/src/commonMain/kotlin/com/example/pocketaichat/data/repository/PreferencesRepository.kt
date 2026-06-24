@@ -14,6 +14,7 @@ class PreferencesRepository {
         private const val KEY_TEMPERATURE = "temperature"
         private const val KEY_TOP_K = "top_k"
         private const val KEY_TOP_P = "top_p"
+        private const val KEY_SAVED_CONVERSATIONS = "saved_conversations"
     }
 
     var isOnboardingComplete: Boolean
@@ -27,6 +28,16 @@ class PreferencesRepository {
                 settings.putString(KEY_ACTIVE_MODEL_ID, value)
             } else {
                 settings.remove(KEY_ACTIVE_MODEL_ID)
+            }
+        }
+
+    var savedConversationsJson: String?
+        get() = settings.getStringOrNull(KEY_SAVED_CONVERSATIONS)
+        set(value) {
+            if (value != null) {
+                settings.putString(KEY_SAVED_CONVERSATIONS, value)
+            } else {
+                settings.remove(KEY_SAVED_CONVERSATIONS)
             }
         }
 
