@@ -14,9 +14,12 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Download
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.koinScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -56,6 +59,7 @@ class ChatScreen : Screen {
             drawerState = drawerState,
             drawerContent = {
                 ModalDrawerSheet(
+                    modifier = Modifier.width(280.dp),
                     drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
                     Spacer(Modifier.height(16.dp))
@@ -100,7 +104,7 @@ class ChatScreen : Screen {
                     TopAppBar(
                         navigationIcon = {
                             IconButton(onClick = { coroutineScope.launch { drawerState.open() } }) {
-                                Text("☰", style = MaterialTheme.typography.titleLarge)
+                                Icon(Icons.Default.Menu, contentDescription = "Menu")
                             }
                         },
                         title = {
@@ -135,12 +139,12 @@ class ChatScreen : Screen {
                     },
                     actions = {
                         IconButton(onClick = viewModel::exportCurrentChat) {
-                            Text("⬇", style = MaterialTheme.typography.titleLarge)
+                            Icon(Icons.Default.Download, contentDescription = "Export Chat")
                         }
                         IconButton(onClick = {
                             navigator.push(SettingsScreen())
                         }) {
-                            Text("⚙", style = MaterialTheme.typography.titleLarge)
+                            Icon(Icons.Default.Settings, contentDescription = "Settings")
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
