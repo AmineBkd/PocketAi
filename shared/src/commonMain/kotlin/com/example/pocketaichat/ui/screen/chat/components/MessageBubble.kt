@@ -68,7 +68,7 @@ fun MessageBubble(
             if (message.isStreaming && message.content.isEmpty()) {
                 TypingIndicator()
             } else {
-                if (isUser) {
+                if (isUser || message.isStreaming) {
                     Text(
                         text = message.content,
                         style = MaterialTheme.typography.bodyLarge,
