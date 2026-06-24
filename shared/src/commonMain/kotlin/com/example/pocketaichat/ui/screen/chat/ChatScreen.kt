@@ -11,6 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,6 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.foundation.interaction.DragInteraction
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.koinScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -43,14 +47,6 @@ class ChatScreen : Screen {
         val navigator = LocalNavigator.currentOrThrow
         val modelRepository: ModelRepository = koinInject()
         val downloadedModels by modelRepository.downloadedModels.collectAsState()
-        val listState = rememberLazyListState()
-
-        // Auto-scroll to bottom on new messages
-        LaunchedEffect(uiState.messages.size) {
-            if (uiState.messages.isNotEmpty()) {
-                listState.animateScrollToItem(uiState.messages.size - 1)
-            }
-        }
 
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val coroutineScope = rememberCoroutineScope()
@@ -211,19 +207,116 @@ class ChatScreen : Screen {
                 } else {
                     // Messages list
                     key(uiState.activeConversationId) {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(vertical = 8.dp)
-                        ) {
-                            items(
-                                items = uiState.messages,
-                                key = { it.id }
-                            ) { message ->
-                                MessageBubble(
-                                    message = message,
-                                    modifier = Modifier.animateItem()
-                                )
+                        val listState = rememberLazyListState()
+                        var autoScrollEnabled by remember { mutableStateOf(true) }
+
+                        // Detect user drag to disable auto-scroll
+                        val isDragged by listState.interactionSource.interactions.collectAsState(initial = null)
+                        LaunchedEffect(isDragged) {
+                            if (isDragged is DragInteraction.Start) {
+                                autoScrollEnabled = false
+                            }
+                        }
+
+                        // Determine if we are at the bottom, debounced to prevent 1-frame layout flaps
+                        var isAtBottom by remember { mutableStateOf(true) }
+                        LaunchedEffect(listState) {
+                            snapshotFlow {
+                                val layoutInfo = listState.layoutInfo
+                                val visibleItemsInfo = layoutInfo.visibleItemsInfo
+                                if (visibleItemsInfo.isEmpty()) false
+                                else {
+                                    val lastVisibleItem = visibleItemsInfo.last()
+                                    if (lastVisibleItem.index < layoutInfo.totalItemsCount - 1) false
+                                    else {
+                                        val itemBottom = lastVisibleItem.offset + lastVisibleItem.size
+                                        itemBottom <= layoutInfo.viewportEndOffset + 50
+                                    }
+                                }
+                            }.collectLatest { bottom ->
+                                delay(50)
+                                isAtBottom = bottom
+                            }
+                        }
+
+                        // If user reaches the bottom manually, re-enable auto-scroll
+                        LaunchedEffect(isAtBottom) {
+                            if (isAtBottom && !uiState.isGenerating) {
+                                autoScrollEnabled = true
+                            }
+                        }
+
+                        // Auto-scroll when new message is added (e.g. user sends)
+                        LaunchedEffect(uiState.messages.size) {
+                            if (uiState.messages.isNotEmpty()) {
+                                autoScrollEnabled = true
+                                listState.animateScrollToItem(uiState.messages.size)
+                            }
+                        }
+
+                        // Auto-scroll during generation
+                        val lastContent = uiState.messages.lastOrNull()?.content
+                        LaunchedEffect(lastContent) {
+                            if (uiState.messages.isNotEmpty() && uiState.isGenerating && autoScrollEnabled) {
+                                listState.scrollToItem(uiState.messages.size)
+                            }
+                        }
+
+                        // Also auto-scroll on initial load of this chat
+                        LaunchedEffect(Unit) {
+                            if (uiState.messages.isNotEmpty()) {
+                                listState.scrollToItem(uiState.messages.size)
+                            }
+                        }
+
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(vertical = 8.dp)
+                            ) {
+                                items(
+                                    items = uiState.messages,
+                                    key = { it.id }
+                                ) { message ->
+                                    MessageBubble(
+                                        message = message
+                                    )
+                                }
+                                // Dummy item to serve as a reliable scroll anchor
+                                item {
+                                    Spacer(modifier = Modifier.height(1.dp))
+                                }
+                            }
+
+                            // Scroll to bottom FAB
+                            AnimatedVisibility(
+                                visible = !isAtBottom,
+                                enter = scaleIn(),
+                                exit = scaleOut(),
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 16.dp)
+                            ) {
+                                FloatingActionButton(
+                                    onClick = {
+                                        autoScrollEnabled = true
+                                        coroutineScope.launch {
+                                            if (uiState.messages.isNotEmpty()) {
+                                                listState.animateScrollToItem(uiState.messages.size)
+                                            }
+                                        }
+                                    },
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.KeyboardArrowDown,
+                                        contentDescription = "Scroll to bottom",
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
                             }
                         }
                     }
