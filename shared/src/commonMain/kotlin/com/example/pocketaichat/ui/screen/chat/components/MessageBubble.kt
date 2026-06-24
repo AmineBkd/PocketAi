@@ -81,7 +81,8 @@ fun MessageBubble(
                     Markdown(
                         content = message.content,
                         colors = markdownColor(
-                            text = if (isError) ErrorRed else TextPrimaryDark
+                            text = if (isError) ErrorRed else TextPrimaryDark,
+                            dividerColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                         ),
                         typography = markdownTypography(
                             text = MaterialTheme.typography.bodyLarge
