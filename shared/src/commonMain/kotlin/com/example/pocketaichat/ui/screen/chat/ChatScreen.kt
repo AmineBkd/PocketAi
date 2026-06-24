@@ -59,12 +59,15 @@ class ChatScreen : Screen {
                     drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
                     Spacer(Modifier.height(16.dp))
-                    Button(
+                    OutlinedButton(
                         onClick = {
                             viewModel.createNewChat()
                             coroutineScope.launch { drawerState.close() }
                         },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        )
                     ) {
                         Text("+ New Chat")
                     }
@@ -83,7 +86,7 @@ class ChatScreen : Screen {
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                                 badge = {
                                     IconButton(onClick = { viewModel.deleteChat(convo.id) }) {
-                                        Text("×", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.error)
+                                        Text("×", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             )
@@ -171,9 +174,9 @@ class ChatScreen : Screen {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "✦",
+                            text = "✨",
                             style = MaterialTheme.typography.displayLarge,
-                            color = PrimaryCyan.copy(alpha = 0.3f)
+                            color = PrimaryCyan.copy(alpha = 0.5f)
                         )
                         Spacer(Modifier.height(16.dp))
                         Text(

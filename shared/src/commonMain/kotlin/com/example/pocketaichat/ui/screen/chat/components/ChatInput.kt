@@ -88,12 +88,12 @@ fun ChatInput(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
-                            .background(ErrorRed.copy(alpha = 0.15f))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(16.dp)
-                                .background(ErrorRed, RoundedCornerShape(3.dp))
+                                .background(MaterialTheme.colorScheme.onSurface, RoundedCornerShape(3.dp))
                         )
                     }
                 } else {
@@ -106,14 +106,9 @@ fun ChatInput(
                             .clip(CircleShape)
                             .background(
                                 if (value.isNotBlank()) {
-                                    Brush.linearGradient(listOf(PrimaryCyan, SecondaryTeal))
+                                    PrimaryCyan
                                 } else {
-                                    Brush.linearGradient(
-                                        listOf(
-                                            MaterialTheme.colorScheme.surfaceVariant,
-                                            MaterialTheme.colorScheme.surfaceVariant
-                                        )
-                                    )
+                                    MaterialTheme.colorScheme.surfaceVariant
                                 }
                             )
                     ) {

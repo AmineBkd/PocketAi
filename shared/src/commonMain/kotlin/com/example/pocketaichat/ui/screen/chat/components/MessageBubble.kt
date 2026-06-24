@@ -23,47 +23,49 @@ fun MessageBubble(
     val isUser = message.role == MessageRole.USER
     val isError = message.isError
 
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(
-                horizontal = 16.dp,
-                vertical = 4.dp
-            ),
-        horizontalAlignment = if (isUser) Alignment.End else Alignment.Start
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.Top
     ) {
-        // Role label
-        Text(
-            text = if (isUser) "You" else "AI",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier.padding(
-                start = if (!isUser) 4.dp else 0.dp,
-                end = if (isUser) 4.dp else 0.dp,
-                bottom = 4.dp
+        if (!isUser) {
+            // AI Sparkle Avatar
+            Text(
+                text = "✨",
+                style = MaterialTheme.typography.titleMedium,
+                color = if (isError) ErrorRed else PrimaryCyan,
+                modifier = Modifier.padding(end = 12.dp, top = 2.dp)
             )
-        )
+        }
 
-        // Message bubble
         Box(
             modifier = Modifier
                 .widthIn(max = 320.dp)
                 .clip(
-                    RoundedCornerShape(
-                        topStart = 20.dp,
-                        topEnd = 20.dp,
-                        bottomStart = if (isUser) 20.dp else 6.dp,
-                        bottomEnd = if (isUser) 6.dp else 20.dp
-                    )
+                    if (isUser) {
+                        RoundedCornerShape(
+                            topStart = 20.dp,
+                            topEnd = 20.dp,
+                            bottomStart = 20.dp,
+                            bottomEnd = 4.dp
+                        )
+                    } else {
+                        RoundedCornerShape(0.dp)
+                    }
                 )
                 .background(
                     when {
-                        isError -> ErrorRed.copy(alpha = 0.15f)
+                        isError && isUser -> ErrorRed.copy(alpha = 0.15f)
                         isUser -> UserBubbleDark
-                        else -> AiBubbleDark
+                        else -> AiBubbleDark // Now Transparent
                     }
                 )
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(
+                    horizontal = if (isUser) 16.dp else 0.dp,
+                    vertical = if (isUser) 12.dp else 0.dp
+                )
         ) {
             if (message.isStreaming && message.content.isEmpty()) {
                 TypingIndicator()
