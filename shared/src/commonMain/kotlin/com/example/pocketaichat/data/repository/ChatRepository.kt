@@ -6,6 +6,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import com.example.pocketaichat.inference.LlmInferenceEngine
+import com.example.pocketaichat.data.model.AiModel
 
 class ChatRepository {
 
@@ -14,6 +21,12 @@ class ChatRepository {
 
     private val _activeConversation = MutableStateFlow<Conversation?>(null)
     val activeConversation: StateFlow<Conversation?> = _activeConversation.asStateFlow()
+
+    private val _isGenerating = MutableStateFlow(false)
+    val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
+
+    private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private var generationJob: Job? = null
 
     fun createConversation(modelId: String): Conversation {
         val conversation = Conversation.create(modelId)
@@ -91,5 +104,67 @@ class ChatRepository {
         if (_activeConversation.value?.id == conversationId) {
             _activeConversation.value = _conversations.value.firstOrNull()
         }
+    }
+
+    fun generateResponse(
+        conversationId: String,
+        text: String,
+        inferenceEngine: LlmInferenceEngine,
+        model: AiModel?,
+        preferencesRepository: PreferencesRepository
+    ) {
+        if (_isGenerating.value) return
+        _isGenerating.value = true
+
+        // Add user message
+        val userMessage = ChatMessage.user(text)
+        addMessage(conversationId, userMessage)
+
+        // Add placeholder AI message
+        val aiMessage = ChatMessage.ai(isStreaming = true)
+        addMessage(conversationId, aiMessage)
+
+        generationJob = repositoryScope.launch {
+            try {
+                if (!inferenceEngine.isModelLoaded) {
+                    if (model?.localPath != null) {
+                        inferenceEngine.loadModel(model.localPath!!, preferencesRepository.inferenceConfig)
+                    } else {
+                        throw IllegalStateException("No model loaded. Please download a model first.")
+                    }
+                }
+
+                val fullResponse = StringBuilder()
+                inferenceEngine.generateResponse(text).collect { token ->
+                    fullResponse.append(token)
+                    val updatedMsg = aiMessage.copy(
+                        content = fullResponse.toString(),
+                        isStreaming = true
+                    )
+                    updateLastMessage(conversationId, updatedMsg)
+                }
+
+                // Mark streaming complete
+                val finalMsg = aiMessage.copy(
+                    content = fullResponse.toString(),
+                    isStreaming = false
+                )
+                updateLastMessage(conversationId, finalMsg)
+
+            } catch (e: Exception) {
+                val errorMsg = ChatMessage.error(
+                    e.message ?: "Failed to generate response"
+                )
+                updateLastMessage(conversationId, errorMsg)
+            } finally {
+                _isGenerating.value = false
+            }
+        }
+    }
+
+    fun stopGeneration(inferenceEngine: LlmInferenceEngine) {
+        generationJob?.cancel()
+        inferenceEngine.cancelGeneration()
+        _isGenerating.value = false
     }
 }

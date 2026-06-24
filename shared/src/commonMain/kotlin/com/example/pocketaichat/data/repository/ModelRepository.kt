@@ -6,6 +6,13 @@ import com.example.pocketaichat.data.local.PlatformStorage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import com.example.pocketaichat.data.remote.ModelDownloadService
+import com.example.pocketaichat.data.repository.PreferencesRepository
 import kotlinx.serialization.json.Json
 
 class ModelRepository(
@@ -21,6 +28,9 @@ class ModelRepository(
 
     private val _downloadStates = MutableStateFlow<Map<String, DownloadState>>(emptyMap())
     val downloadStates: StateFlow<Map<String, DownloadState>> = _downloadStates.asStateFlow()
+
+    private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val downloadJobs = mutableMapOf<String, Job>()
 
     init {
         loadBuiltInCatalog()
@@ -91,9 +101,41 @@ class ModelRepository(
 
     fun updateDownloadState(modelId: String, state: DownloadState) {
         _downloadStates.value = _downloadStates.value + (modelId to state)
+        if (state is DownloadState.Completed || state is DownloadState.Failed || state is DownloadState.Cancelled) {
+            downloadJobs.remove(modelId)
+        }
         if (state is DownloadState.Completed) {
             refreshDownloadedModels()
         }
+    }
+
+    fun startDownload(
+        model: AiModel,
+        downloadService: ModelDownloadService,
+        onActiveModelChanged: ((String) -> Unit)? = null,
+        preferencesRepository: PreferencesRepository? = null
+    ) {
+        if (downloadJobs.containsKey(model.id)) return // Already downloading
+
+        val job = repositoryScope.launch {
+            downloadService.downloadModel(model.id, model.downloadUrl, model.fileExtension)
+                .collect { state ->
+                    updateDownloadState(model.id, state)
+
+                    // If completed and no active model, set this as active
+                    if (state is DownloadState.Completed && preferencesRepository?.activeModelId == null) {
+                        preferencesRepository?.activeModelId = model.id
+                        onActiveModelChanged?.invoke(model.id)
+                    }
+                }
+        }
+        downloadJobs[model.id] = job
+    }
+
+    fun cancelDownload(modelId: String) {
+        downloadJobs[modelId]?.cancel()
+        downloadJobs.remove(modelId)
+        updateDownloadState(modelId, DownloadState.Cancelled)
     }
 
     fun getModelById(id: String): AiModel? {

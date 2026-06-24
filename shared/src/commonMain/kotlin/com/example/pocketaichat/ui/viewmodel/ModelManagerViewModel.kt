@@ -7,7 +7,6 @@ import com.example.pocketaichat.data.model.DownloadState
 import com.example.pocketaichat.data.remote.ModelDownloadService
 import com.example.pocketaichat.data.repository.ModelRepository
 import com.example.pocketaichat.data.repository.PreferencesRepository
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -29,8 +28,6 @@ class ModelManagerViewModel(
 
     private val _uiState = MutableStateFlow(ModelManagerUiState())
     val uiState: StateFlow<ModelManagerUiState> = _uiState.asStateFlow()
-
-    private val downloadJobs = mutableMapOf<String, Job>()
 
     init {
         // Observe model repository
@@ -80,27 +77,18 @@ class ModelManagerViewModel(
     }
 
     fun downloadModel(model: AiModel) {
-        if (downloadJobs.containsKey(model.id)) return // Already downloading
-
-        val job = screenModelScope.launch {
-            downloadService.downloadModel(model.id, model.downloadUrl, model.fileExtension)
-                .collect { state ->
-                    modelRepository.updateDownloadState(model.id, state)
-
-                    // If completed and no active model, set this as active
-                    if (state is DownloadState.Completed && preferencesRepository.activeModelId == null) {
-                        preferencesRepository.activeModelId = model.id
-                        _uiState.update { it.copy(activeModelId = model.id) }
-                    }
-                }
-        }
-        downloadJobs[model.id] = job
+        modelRepository.startDownload(
+            model = model,
+            downloadService = downloadService,
+            onActiveModelChanged = { modelId ->
+                _uiState.update { it.copy(activeModelId = modelId) }
+            },
+            preferencesRepository = preferencesRepository
+        )
     }
 
     fun cancelDownload(modelId: String) {
-        downloadJobs[modelId]?.cancel()
-        downloadJobs.remove(modelId)
-        modelRepository.updateDownloadState(modelId, DownloadState.Cancelled)
+        modelRepository.cancelDownload(modelId)
     }
 
     fun deleteModel(modelId: String) {
@@ -125,6 +113,6 @@ class ModelManagerViewModel(
         }
 
     override fun onDispose() {
-        downloadJobs.values.forEach { it.cancel() }
+        // Downloads are now managed by ModelRepository so they survive screen changes
     }
 }

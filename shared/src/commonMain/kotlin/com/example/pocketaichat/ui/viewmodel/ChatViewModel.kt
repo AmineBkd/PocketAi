@@ -8,7 +8,6 @@ import com.example.pocketaichat.data.repository.ChatRepository
 import com.example.pocketaichat.data.repository.ModelRepository
 import com.example.pocketaichat.data.repository.PreferencesRepository
 import com.example.pocketaichat.inference.LlmInferenceEngine
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -33,7 +32,6 @@ class ChatViewModel(
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
 
-    private var generationJob: Job? = null
     private var conversationId: String? = null
 
     init {
@@ -65,6 +63,13 @@ class ChatViewModel(
                 }
             }
         }
+        
+        // Observe generation state
+        screenModelScope.launch {
+            chatRepository.isGenerating.collect { isGen ->
+                _uiState.update { it.copy(isGenerating = isGen) }
+            }
+        }
     }
 
     fun onInputChanged(text: String) {
@@ -76,60 +81,20 @@ class ChatViewModel(
         if (text.isEmpty() || _uiState.value.isGenerating) return
 
         val convId = conversationId ?: return
-
-        // Add user message
-        val userMessage = ChatMessage.user(text)
-        chatRepository.addMessage(convId, userMessage)
-        _uiState.update { it.copy(inputText = "", isGenerating = true, error = null) }
-
-        // Add placeholder AI message
-        val aiMessage = ChatMessage.ai(isStreaming = true)
-        chatRepository.addMessage(convId, aiMessage)
-
-        // Generate response
-        generationJob = screenModelScope.launch {
-            try {
-                if (!inferenceEngine.isModelLoaded) {
-                    val model = _uiState.value.currentModel
-                    if (model?.localPath != null) {
-                        inferenceEngine.loadModel(model.localPath!!, preferencesRepository.inferenceConfig)
-                    } else {
-                        throw IllegalStateException("No model loaded. Please download a model first.")
-                    }
-                }
-
-                val fullResponse = StringBuilder()
-                inferenceEngine.generateResponse(text).collect { token ->
-                    fullResponse.append(token)
-                    val updatedMsg = aiMessage.copy(
-                        content = fullResponse.toString(),
-                        isStreaming = true
-                    )
-                    chatRepository.updateLastMessage(convId, updatedMsg)
-                }
-
-                // Mark streaming complete
-                val finalMsg = aiMessage.copy(
-                    content = fullResponse.toString(),
-                    isStreaming = false
-                )
-                chatRepository.updateLastMessage(convId, finalMsg)
-
-            } catch (e: Exception) {
-                val errorMsg = ChatMessage.error(
-                    e.message ?: "Failed to generate response"
-                )
-                chatRepository.updateLastMessage(convId, errorMsg)
-            } finally {
-                _uiState.update { it.copy(isGenerating = false) }
-            }
-        }
+        
+        _uiState.update { it.copy(inputText = "", error = null) }
+        
+        chatRepository.generateResponse(
+            conversationId = convId,
+            text = text,
+            inferenceEngine = inferenceEngine,
+            model = _uiState.value.currentModel,
+            preferencesRepository = preferencesRepository
+        )
     }
 
     fun stopGeneration() {
-        generationJob?.cancel()
-        inferenceEngine.cancelGeneration()
-        _uiState.update { it.copy(isGenerating = false) }
+        chatRepository.stopGeneration(inferenceEngine)
     }
 
     fun clearChat() {
@@ -181,6 +146,6 @@ class ChatViewModel(
     }
 
     override fun onDispose() {
-        generationJob?.cancel()
+        // Generation is now managed by ChatRepository so it survives screen changes
     }
 }
