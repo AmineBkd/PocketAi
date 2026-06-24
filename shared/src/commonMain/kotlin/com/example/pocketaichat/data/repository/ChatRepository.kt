@@ -83,7 +83,7 @@ class ChatRepository {
         }
     }
 
-    fun clearConversation(conversationId: String) {
+    fun clearConversation(conversationId: String, inferenceEngine: LlmInferenceEngine? = null) {
         _conversations.update { convos ->
             convos.map { convo ->
                 if (convo.id == conversationId) {
@@ -97,13 +97,15 @@ class ChatRepository {
                 }
             }
         }
+        inferenceEngine?.clearHistory(conversationId)
     }
 
-    fun deleteConversation(conversationId: String) {
+    fun deleteConversation(conversationId: String, inferenceEngine: LlmInferenceEngine? = null) {
         _conversations.update { it.filter { c -> c.id != conversationId } }
         if (_activeConversation.value?.id == conversationId) {
             _activeConversation.value = _conversations.value.firstOrNull()
         }
+        inferenceEngine?.clearHistory(conversationId)
     }
 
     fun generateResponse(
@@ -135,7 +137,7 @@ class ChatRepository {
                 }
 
                 val fullResponse = StringBuilder()
-                inferenceEngine.generateResponse(text).collect { token ->
+                inferenceEngine.generateResponse(conversationId, text).collect { token ->
                     fullResponse.append(token)
                     val updatedMsg = aiMessage.copy(
                         content = fullResponse.toString(),

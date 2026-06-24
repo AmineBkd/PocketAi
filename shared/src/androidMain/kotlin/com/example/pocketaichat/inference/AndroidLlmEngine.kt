@@ -16,6 +16,8 @@ class AndroidLlmEngine : LlmInferenceEngine {
     private var engine: Engine? = null
     private var currentModelPath: String? = null
     private var currentConfig: InferenceConfig = InferenceConfig()
+    
+    private val activeConversations = mutableMapOf<String, com.google.ai.edge.litertlm.Conversation>()
 
     override val isModelLoaded: Boolean
         get() = engine != null
@@ -23,6 +25,8 @@ class AndroidLlmEngine : LlmInferenceEngine {
     override suspend fun loadModel(modelPath: String, config: InferenceConfig) {
         withContext(Dispatchers.IO) {
             // Unload existing model first
+            activeConversations.values.forEach { it.close() }
+            activeConversations.clear()
             engine?.close()
             engine = null
 
@@ -51,7 +55,7 @@ class AndroidLlmEngine : LlmInferenceEngine {
         }
     }
 
-    override fun generateResponse(prompt: String): Flow<String> = flow<String> {
+    override fun generateResponse(conversationId: String, prompt: String): Flow<String> = flow<String> {
         val eng = engine
             ?: throw IllegalStateException("Model not loaded. Call loadModel() first.")
 
@@ -65,22 +69,21 @@ class AndroidLlmEngine : LlmInferenceEngine {
             samplerConfig = samplerConfig
         )
 
-        val conversation = eng.createConversation(conversationConfig)
-        try {
-            conversation.sendMessageAsync(prompt).collect { message ->
-                val text = message.contents.contents
-                    .filterIsInstance<com.google.ai.edge.litertlm.Content.Text>()
-                    .joinToString("") { it.text }
-                if (text.isNotEmpty()) {
-                    emit(text)
-                }
+        val conversation = activeConversations.getOrPut(conversationId) {
+            eng.createConversation(conversationConfig)
+        }
+
+        conversation.sendMessageAsync(prompt).collect { message ->
+            val text = message.contents.contents
+                .filterIsInstance<com.google.ai.edge.litertlm.Content.Text>()
+                .joinToString("") { it.text }
+            if (text.isNotEmpty()) {
+                emit(text)
             }
-        } finally {
-            conversation.close()
         }
     }.flowOn(Dispatchers.IO)
 
-    override suspend fun generateResponseComplete(prompt: String): String {
+    override suspend fun generateResponseComplete(conversationId: String, prompt: String): String {
         val eng = engine
             ?: throw IllegalStateException("Model not loaded. Call loadModel() first.")
 
@@ -95,20 +98,23 @@ class AndroidLlmEngine : LlmInferenceEngine {
                 samplerConfig = samplerConfig
             )
 
-            val conversation = eng.createConversation(conversationConfig)
-            try {
-                val result = StringBuilder()
-                conversation.sendMessageAsync(prompt).collect { message ->
-                    val text = message.contents.contents
-                        .filterIsInstance<com.google.ai.edge.litertlm.Content.Text>()
-                        .joinToString("") { it.text }
-                    result.append(text)
-                }
-                result.toString()
-            } finally {
-                conversation.close()
+            val conversation = activeConversations.getOrPut(conversationId) {
+                eng.createConversation(conversationConfig)
             }
+
+            val result = StringBuilder()
+            conversation.sendMessageAsync(prompt).collect { message ->
+                val text = message.contents.contents
+                    .filterIsInstance<com.google.ai.edge.litertlm.Content.Text>()
+                    .joinToString("") { it.text }
+                result.append(text)
+            }
+            result.toString()
         }
+    }
+
+    override fun clearHistory(conversationId: String) {
+        activeConversations.remove(conversationId)?.close()
     }
 
     override fun cancelGeneration() {
@@ -117,6 +123,8 @@ class AndroidLlmEngine : LlmInferenceEngine {
 
     override suspend fun unloadModel() {
         withContext(Dispatchers.IO) {
+            activeConversations.values.forEach { it.close() }
+            activeConversations.clear()
             engine?.close()
             engine = null
             currentModelPath = null

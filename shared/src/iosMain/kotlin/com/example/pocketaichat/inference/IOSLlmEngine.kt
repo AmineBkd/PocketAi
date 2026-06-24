@@ -29,7 +29,7 @@ class IOSLlmEngine : LlmInferenceEngine {
         modelLoaded = true
     }
 
-    override fun generateResponse(prompt: String): Flow<String> = flow {
+    override fun generateResponse(conversationId: String, prompt: String): Flow<String> = flow {
         if (!modelLoaded) {
             throw IllegalStateException("Model not loaded. Call loadModel() first.")
         }
@@ -38,12 +38,16 @@ class IOSLlmEngine : LlmInferenceEngine {
         emit("iOS inference is not yet implemented. MediaPipe iOS SDK integration pending.")
     }
 
-    override suspend fun generateResponseComplete(prompt: String): String {
+    override suspend fun generateResponseComplete(conversationId: String, prompt: String): String {
         if (!modelLoaded) {
             throw IllegalStateException("Model not loaded. Call loadModel() first.")
         }
         // TODO: Replace with actual MediaPipe iOS inference
         return "iOS inference is not yet implemented. MediaPipe iOS SDK integration pending."
+    }
+
+    override fun clearHistory(conversationId: String) {
+        // TODO: Clear history for the specific conversation
     }
 
     override fun cancelGeneration() {

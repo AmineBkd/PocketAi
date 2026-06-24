@@ -22,7 +22,7 @@ class WebLlmEngine : LlmInferenceEngine {
         modelLoaded = true
     }
 
-    override fun generateResponse(prompt: String): Flow<String> = flow {
+    override fun generateResponse(conversationId: String, prompt: String): Flow<String> = flow {
         if (!modelLoaded) {
             throw IllegalStateException("Model not loaded. Call loadModel() first.")
         }
@@ -30,11 +30,15 @@ class WebLlmEngine : LlmInferenceEngine {
         emit("Web inference requires WebGPU. Implementation pending.")
     }
 
-    override suspend fun generateResponseComplete(prompt: String): String {
+    override suspend fun generateResponseComplete(conversationId: String, prompt: String): String {
         if (!modelLoaded) {
             throw IllegalStateException("Model not loaded. Call loadModel() first.")
         }
         return "Web inference requires WebGPU. Implementation pending."
+    }
+
+    override fun clearHistory(conversationId: String) {
+        // TODO: Clear via JS bridge
     }
 
     override fun cancelGeneration() {

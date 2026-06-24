@@ -17,16 +17,19 @@ interface LlmInferenceEngine {
     suspend fun loadModel(modelPath: String, config: InferenceConfig = InferenceConfig())
 
     /**
-     * Generate a response to the given prompt.
+     * Generate a response to the given prompt within a specific conversation context.
      * Returns a Flow that emits partial tokens as they're generated (streaming).
      */
-    fun generateResponse(prompt: String): Flow<String>
+    fun generateResponse(conversationId: String, prompt: String): Flow<String>
 
     /**
-     * Generate a complete response (non-streaming).
+     * Generate a complete response (non-streaming) within a specific conversation context.
      * Useful for simpler use cases.
      */
-    suspend fun generateResponseComplete(prompt: String): String
+    suspend fun generateResponseComplete(conversationId: String, prompt: String): String
+
+    /** Clear the chat history for the given conversation ID. */
+    fun clearHistory(conversationId: String)
 
     /** Cancel any in-progress generation. */
     fun cancelGeneration()

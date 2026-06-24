@@ -41,7 +41,10 @@ class ChatViewModel(
             val model = modelRepository.getModelById(activeModelId)
             _uiState.update { it.copy(currentModel = model) }
             if (model?.isDownloaded == true && model.localPath != null) {
-                loadModel(model)
+                // Only load if not already loaded to preserve native chat history
+                if (!inferenceEngine.isModelLoaded) {
+                    loadModel(model)
+                }
             }
         }
 
@@ -98,7 +101,7 @@ class ChatViewModel(
     }
 
     fun clearChat() {
-        conversationId?.let { chatRepository.clearConversation(it) }
+        conversationId?.let { chatRepository.clearConversation(it, inferenceEngine) }
     }
 
     fun toggleModelSwitcher() {

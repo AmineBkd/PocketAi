@@ -14,13 +14,15 @@ class WebLlmEngine : LlmInferenceEngine {
         modelLoaded = true
     }
 
-    override fun generateResponse(prompt: String): Flow<String> = flow {
+    override fun generateResponse(conversationId: String, prompt: String): Flow<String> = flow {
         emit("WasmJs inference is not yet implemented.")
     }
 
-    override suspend fun generateResponseComplete(prompt: String): String {
+    override suspend fun generateResponseComplete(conversationId: String, prompt: String): String {
         return "WasmJs inference is not yet implemented."
     }
+
+    override fun clearHistory(conversationId: String) {}
 
     override fun cancelGeneration() {}
 
