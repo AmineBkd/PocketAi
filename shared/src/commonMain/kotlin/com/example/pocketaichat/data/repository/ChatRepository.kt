@@ -171,8 +171,9 @@ class ChatRepository(
         generationJob = repositoryScope.launch {
             try {
                 if (!inferenceEngine.isModelLoaded) {
-                    if (model?.localPath != null) {
-                        inferenceEngine.loadModel(model.localPath!!, preferencesRepository.inferenceConfig)
+                    val path = model?.localPath
+                    if (path != null) {
+                        inferenceEngine.loadModel(path, preferencesRepository.inferenceConfig)
                     } else {
                         throw IllegalStateException("No model loaded. Please download a model first.")
                     }

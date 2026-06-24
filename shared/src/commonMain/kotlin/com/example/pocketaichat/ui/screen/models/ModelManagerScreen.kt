@@ -22,7 +22,6 @@ import com.example.pocketaichat.data.model.DownloadState
 import com.example.pocketaichat.ui.screen.chat.ChatScreen
 import com.example.pocketaichat.ui.theme.*
 import com.example.pocketaichat.ui.viewmodel.ModelManagerViewModel
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 
 data class ModelManagerScreen(
     val fromOnboarding: Boolean = false
@@ -91,13 +90,13 @@ data class ModelManagerScreen(
                 )
 
                 // Tabs
-                TabRow(
+                SecondaryTabRow(
                     selectedTabIndex = uiState.selectedTab,
                     containerColor = MaterialTheme.colorScheme.background,
                     contentColor = PrimaryCyan,
-                    indicator = { tabPositions ->
+                    indicator = { 
                         TabRowDefaults.SecondaryIndicator(
-                            Modifier.tabIndicatorOffset(tabPositions[uiState.selectedTab]),
+                            Modifier.tabIndicatorOffset(uiState.selectedTab),
                             color = PrimaryCyan
                         )
                     }
