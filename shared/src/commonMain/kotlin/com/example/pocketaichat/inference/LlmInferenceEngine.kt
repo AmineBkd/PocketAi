@@ -1,6 +1,7 @@
 package com.example.pocketaichat.inference
 
 import com.example.pocketaichat.data.model.InferenceConfig
+import com.example.pocketaichat.data.model.ChatMessage
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -17,16 +18,16 @@ interface LlmInferenceEngine {
     suspend fun loadModel(modelPath: String, config: InferenceConfig = InferenceConfig())
 
     /**
-     * Generate a response to the given prompt within a specific conversation context.
+     * Generate a response to the given chat history.
      * Returns a Flow that emits partial tokens as they're generated (streaming).
      */
-    fun generateResponse(conversationId: String, prompt: String): Flow<String>
+    fun generateResponse(conversationId: String, messages: List<ChatMessage>): Flow<String>
 
     /**
-     * Generate a complete response (non-streaming) within a specific conversation context.
+     * Generate a complete response (non-streaming) to the given chat history.
      * Useful for simpler use cases.
      */
-    suspend fun generateResponseComplete(conversationId: String, prompt: String): String
+    suspend fun generateResponseComplete(conversationId: String, messages: List<ChatMessage>): String
 
     /** Clear the chat history for the given conversation ID. */
     fun clearHistory(conversationId: String)

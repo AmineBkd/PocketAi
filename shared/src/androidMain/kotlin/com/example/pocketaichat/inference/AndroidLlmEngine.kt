@@ -1,6 +1,8 @@
 package com.example.pocketaichat.inference
 
 import com.example.pocketaichat.data.model.InferenceConfig
+import com.example.pocketaichat.data.model.ChatMessage
+import com.example.pocketaichat.data.model.MessageRole
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
@@ -55,7 +57,7 @@ class AndroidLlmEngine : LlmInferenceEngine {
         }
     }
 
-    override fun generateResponse(conversationId: String, prompt: String): Flow<String> = flow<String> {
+    override fun generateResponse(conversationId: String, messages: List<ChatMessage>): Flow<String> = flow<String> {
         val eng = engine
             ?: throw IllegalStateException("Model not loaded. Call loadModel() first.")
 
@@ -69,11 +71,34 @@ class AndroidLlmEngine : LlmInferenceEngine {
             samplerConfig = samplerConfig
         )
 
+        var isNewNativeConversation = false
         val conversation = activeConversations.getOrPut(conversationId) {
+            isNewNativeConversation = true
             eng.createConversation(conversationConfig)
         }
 
-        conversation.sendMessageAsync(prompt).collect { message ->
+        val validMessages = messages.filter { 
+            !(it.role == com.example.pocketaichat.data.model.MessageRole.AI && 
+              (it.isStreaming || it.isError || it.content.isBlank())) 
+        }
+        
+        val promptToSend = if (isNewNativeConversation && validMessages.size > 1) {
+            buildString {
+                append("We are continuing a previous conversation. Here is the history so far:\n\n")
+                validMessages.dropLast(1).forEach { msg ->
+                    val role = if (msg.role == com.example.pocketaichat.data.model.MessageRole.USER) "User" else "AI"
+                    append("$role: ${msg.content}\n\n")
+                }
+                append("Now, please reply to my newest message:\n")
+                append(validMessages.last().content)
+            }
+        } else {
+            validMessages.lastOrNull()?.content ?: ""
+        }
+
+        if (promptToSend.isBlank()) return@flow
+
+        conversation.sendMessageAsync(promptToSend).collect { message ->
             val text = message.contents.contents
                 .filterIsInstance<com.google.ai.edge.litertlm.Content.Text>()
                 .joinToString("") { it.text }
@@ -83,7 +108,7 @@ class AndroidLlmEngine : LlmInferenceEngine {
         }
     }.flowOn(Dispatchers.IO)
 
-    override suspend fun generateResponseComplete(conversationId: String, prompt: String): String {
+    override suspend fun generateResponseComplete(conversationId: String, messages: List<ChatMessage>): String {
         val eng = engine
             ?: throw IllegalStateException("Model not loaded. Call loadModel() first.")
 
@@ -98,12 +123,35 @@ class AndroidLlmEngine : LlmInferenceEngine {
                 samplerConfig = samplerConfig
             )
 
+            var isNewNativeConversation = false
             val conversation = activeConversations.getOrPut(conversationId) {
+                isNewNativeConversation = true
                 eng.createConversation(conversationConfig)
             }
 
+            val validMessages = messages.filter { 
+                !(it.role == com.example.pocketaichat.data.model.MessageRole.AI && 
+                  (it.isStreaming || it.isError || it.content.isBlank())) 
+            }
+            
+            val promptToSend = if (isNewNativeConversation && validMessages.size > 1) {
+                buildString {
+                    append("We are continuing a previous conversation. Here is the history so far:\n\n")
+                    validMessages.dropLast(1).forEach { msg ->
+                        val role = if (msg.role == com.example.pocketaichat.data.model.MessageRole.USER) "User" else "AI"
+                        append("$role: ${msg.content}\n\n")
+                    }
+                    append("Now, please reply to my newest message:\n")
+                    append(validMessages.last().content)
+                }
+            } else {
+                validMessages.lastOrNull()?.content ?: ""
+            }
+
+            if (promptToSend.isBlank()) return@withContext ""
+
             val result = StringBuilder()
-            conversation.sendMessageAsync(prompt).collect { message ->
+            conversation.sendMessageAsync(promptToSend).collect { message ->
                 val text = message.contents.contents
                     .filterIsInstance<com.google.ai.edge.litertlm.Content.Text>()
                     .joinToString("") { it.text }

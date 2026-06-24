@@ -1,6 +1,7 @@
 package com.example.pocketaichat.inference
 
 import com.example.pocketaichat.data.model.InferenceConfig
+import com.example.pocketaichat.data.model.ChatMessage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
@@ -22,15 +23,14 @@ class WebLlmEngine : LlmInferenceEngine {
         modelLoaded = true
     }
 
-    override fun generateResponse(conversationId: String, prompt: String): Flow<String> = flow {
+    override fun generateResponse(conversationId: String, messages: List<ChatMessage>): Flow<String> = flow {
         if (!modelLoaded) {
             throw IllegalStateException("Model not loaded. Call loadModel() first.")
         }
-        // TODO: Replace with actual JS interop to MediaPipe web inference
         emit("Web inference requires WebGPU. Implementation pending.")
     }
 
-    override suspend fun generateResponseComplete(conversationId: String, prompt: String): String {
+    override suspend fun generateResponseComplete(conversationId: String, messages: List<ChatMessage>): String {
         if (!modelLoaded) {
             throw IllegalStateException("Model not loaded. Call loadModel() first.")
         }

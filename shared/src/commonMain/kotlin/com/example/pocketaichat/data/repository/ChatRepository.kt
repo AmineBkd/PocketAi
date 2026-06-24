@@ -137,7 +137,9 @@ class ChatRepository {
                 }
 
                 val fullResponse = StringBuilder()
-                inferenceEngine.generateResponse(conversationId, text).collect { token ->
+                val currentMessages = _conversations.value.find { it.id == conversationId }?.messages ?: emptyList()
+                
+                inferenceEngine.generateResponse(conversationId, currentMessages).collect { token ->
                     fullResponse.append(token)
                     val updatedMsg = aiMessage.copy(
                         content = fullResponse.toString(),

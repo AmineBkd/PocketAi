@@ -1,6 +1,7 @@
 package com.example.pocketaichat.inference
 
 import com.example.pocketaichat.data.model.InferenceConfig
+import com.example.pocketaichat.data.model.ChatMessage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
@@ -29,7 +30,7 @@ class IOSLlmEngine : LlmInferenceEngine {
         modelLoaded = true
     }
 
-    override fun generateResponse(conversationId: String, prompt: String): Flow<String> = flow {
+    override fun generateResponse(conversationId: String, messages: List<ChatMessage>): Flow<String> = flow {
         if (!modelLoaded) {
             throw IllegalStateException("Model not loaded. Call loadModel() first.")
         }
@@ -38,7 +39,7 @@ class IOSLlmEngine : LlmInferenceEngine {
         emit("iOS inference is not yet implemented. MediaPipe iOS SDK integration pending.")
     }
 
-    override suspend fun generateResponseComplete(conversationId: String, prompt: String): String {
+    override suspend fun generateResponseComplete(conversationId: String, messages: List<ChatMessage>): String {
         if (!modelLoaded) {
             throw IllegalStateException("Model not loaded. Call loadModel() first.")
         }
