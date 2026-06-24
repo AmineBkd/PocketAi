@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.example.pocketaichat.ui.theme.*
+// Removed Theme Import
 
 @Composable
 fun ChatInput(
@@ -56,7 +56,7 @@ fun ChatInput(
                 },
                 shape = RoundedCornerShape(24.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = PrimaryCyan.copy(alpha = 0.5f),
+                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
@@ -106,7 +106,7 @@ fun ChatInput(
                             .clip(CircleShape)
                             .background(
                                 if (value.isNotBlank()) {
-                                    PrimaryCyan
+                                    MaterialTheme.colorScheme.primary
                                 } else {
                                     MaterialTheme.colorScheme.surfaceVariant
                                 }
@@ -116,7 +116,7 @@ fun ChatInput(
                             "↑",
                             style = MaterialTheme.typography.titleLarge,
                             color = if (value.isNotBlank()) {
-                                DarkBackground
+                                MaterialTheme.colorScheme.onPrimary
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                             }

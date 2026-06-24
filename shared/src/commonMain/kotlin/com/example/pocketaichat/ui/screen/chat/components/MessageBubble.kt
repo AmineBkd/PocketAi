@@ -13,7 +13,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.example.pocketaichat.data.model.ChatMessage
 import com.example.pocketaichat.data.model.MessageRole
-import com.example.pocketaichat.ui.theme.*
+import androidx.compose.ui.graphics.Color
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
@@ -55,9 +55,9 @@ fun MessageBubble(
                 )
                 .background(
                     when {
-                        isError && isUser -> ErrorRed.copy(alpha = 0.15f)
-                        isUser -> UserBubbleDark
-                        else -> AiBubbleDark // Now Transparent
+                        isError && isUser -> MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
+                        isUser -> MaterialTheme.colorScheme.surfaceVariant
+                        else -> Color.Transparent
                     }
                 )
                 .padding(
@@ -73,15 +73,15 @@ fun MessageBubble(
                         text = message.content,
                         style = MaterialTheme.typography.bodyLarge,
                         color = when {
-                            isError -> ErrorRed
-                            else -> TextPrimaryDark
+                            isError -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.onSurface
                         }
                     )
                 } else {
                     Markdown(
                         content = message.content,
                         colors = markdownColor(
-                            text = if (isError) ErrorRed else TextPrimaryDark,
+                            text = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                             dividerColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                         ),
                         typography = markdownTypography(

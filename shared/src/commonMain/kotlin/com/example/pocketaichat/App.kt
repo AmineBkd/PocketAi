@@ -2,6 +2,8 @@ package com.example.pocketaichat
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.transitions.SlideTransition
@@ -20,13 +22,14 @@ import org.koin.compose.koinInject
 fun App() {
     KoinContext {
         val preferencesRepository: PreferencesRepository = koinInject()
+        val isDarkTheme by preferencesRepository.isDarkThemeFlow.collectAsState()
         val startScreen = if (preferencesRepository.isOnboardingComplete) {
             ChatScreen()
         } else {
             OnboardingScreen()
         }
 
-        PocketAiChatTheme {
+        PocketAiChatTheme(darkTheme = isDarkTheme) {
             Navigator(startScreen) { navigator ->
                 SlideTransition(navigator, modifier = Modifier.fillMaxSize())
             }

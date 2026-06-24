@@ -2,9 +2,15 @@ package com.example.pocketaichat.data.repository
 
 import com.example.pocketaichat.data.model.InferenceConfig
 import com.russhwolf.settings.Settings
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 class PreferencesRepository {
     private val settings = Settings()
+
+    private val _isDarkThemeFlow = MutableStateFlow(settings.getBoolean(KEY_DARK_THEME, true))
+    val isDarkThemeFlow: StateFlow<Boolean> = _isDarkThemeFlow.asStateFlow()
 
     companion object {
         private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
@@ -43,7 +49,10 @@ class PreferencesRepository {
 
     var isDarkTheme: Boolean
         get() = settings.getBoolean(KEY_DARK_THEME, true) // Dark by default
-        set(value) = settings.putBoolean(KEY_DARK_THEME, value)
+        set(value) {
+            settings.putBoolean(KEY_DARK_THEME, value)
+            _isDarkThemeFlow.value = value
+        }
 
     var inferenceConfig: InferenceConfig
         get() = InferenceConfig(
