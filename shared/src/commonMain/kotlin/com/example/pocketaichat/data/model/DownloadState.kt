@@ -17,9 +17,15 @@ sealed class DownloadState {
 
         val formattedProgress: String
             get() {
-                val downloadedMb = bytesDownloaded / 1_000_000.0
-                val totalMb = totalBytes / 1_000_000.0
-                return "%.0f / %.0f MB".format(downloadedMb, totalMb)
+                val gb = totalBytes / 1_000_000_000.0
+                return if (gb >= 1.0) {
+                    val downloadedGb = bytesDownloaded / 1_000_000_000.0
+                    "%.1f GB / %.1f GB".format(downloadedGb, gb)
+                } else {
+                    val downloadedMb = bytesDownloaded / 1_000_000.0
+                    val totalMb = totalBytes / 1_000_000.0
+                    "%.0f MB / %.0f MB".format(downloadedMb, totalMb)
+                }
             }
     }
 
