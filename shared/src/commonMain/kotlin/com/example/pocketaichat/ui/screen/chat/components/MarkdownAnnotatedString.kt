@@ -255,6 +255,20 @@ private fun buildAnnotatedStringFromLines(
 }
 
 /**
+ * Public helper: parses inline markdown (bold, italic, code, etc.) into an AnnotatedString.
+ * Used by MarkdownTableView to style cell content.
+ */
+fun parseInlineMarkdown(
+    text: String,
+    textColor: Color,
+    codeBackground: Color
+): AnnotatedString {
+    return buildAnnotatedString {
+        appendInlineMarkdown(text, textColor, codeBackground)
+    }
+}
+
+/**
  * Parses inline markdown tokens: bold, italic, bold-italic, inline code, strikethrough, links.
  */
 private fun AnnotatedString.Builder.appendInlineMarkdown(

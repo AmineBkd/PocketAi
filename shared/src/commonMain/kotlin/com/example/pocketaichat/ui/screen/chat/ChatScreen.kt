@@ -255,14 +255,6 @@ class ChatScreen : Screen {
                                 autoScrollEnabled = true
                             }
                         }
-                        /*
-                        // Auto-scroll when new message is added (e.g. user sends)
-                        LaunchedEffect(uiState.messages.size) {
-                            if (uiState.messages.isNotEmpty()) {
-                                autoScrollEnabled = true
-                                listState.animateScrollToItem(uiState.messages.size)
-                            }
-                        }*/
 
                         // Follow the generated text: every time content changes, snap to bottom
                         val lastMessageContent = uiState.messages.lastOrNull()?.content

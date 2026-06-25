@@ -31,6 +31,7 @@ fun MarkdownTableView(
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
+    val codeBackground = MaterialTheme.colorScheme.surfaceVariant
     val headerBg = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
     val rowBg = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f)
     val altRowBg = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
@@ -66,8 +67,12 @@ fun MarkdownTableView(
                             .width(columnWidths[col])
                             .padding(horizontal = 12.dp, vertical = 10.dp)
                     ) {
+                        val headerText = headers.getOrElse(col) { "" }
+                        val styled = remember(headerText) {
+                            parseInlineMarkdown(headerText, textColor, codeBackground)
+                        }
                         Text(
-                            text = headers.getOrElse(col) { "" },
+                            text = styled,
                             style = MaterialTheme.typography.bodyMedium,
                             color = textColor,
                             fontWeight = FontWeight.Bold,
@@ -93,8 +98,12 @@ fun MarkdownTableView(
                                 .width(columnWidths[col])
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
+                            val cellText = row.getOrElse(col) { "" }
+                            val styled = remember(cellText) {
+                                parseInlineMarkdown(cellText, textColor, codeBackground)
+                            }
                             Text(
-                                text = row.getOrElse(col) { "" },
+                                text = styled,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = textColor,
                                 fontWeight = FontWeight.Normal,
