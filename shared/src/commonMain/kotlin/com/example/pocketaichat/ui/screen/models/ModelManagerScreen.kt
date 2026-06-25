@@ -9,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.koinScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -42,7 +44,11 @@ data class ModelManagerScreen(
                     navigationIcon = {
                         if (!fromOnboarding) {
                             IconButton(onClick = { navigator.pop() }) {
-                                Text("←", style = MaterialTheme.typography.titleLarge)
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                    contentDescription = "Back",
+                                    modifier = Modifier.size(32.dp)
+                                )
                             }
                         }
                     },
