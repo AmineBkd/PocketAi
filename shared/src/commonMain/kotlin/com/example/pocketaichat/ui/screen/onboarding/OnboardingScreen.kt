@@ -58,8 +58,13 @@ class OnboardingScreen : Screen {
             AnimatedContent(
                 targetState = uiState.currentStep,
                 transitionSpec = {
-                    (slideInHorizontally { it } + fadeIn()) togetherWith
-                            (slideOutHorizontally { -it } + fadeOut())
+                    if (targetState > initialState) {
+                        (slideInHorizontally { width -> width } + fadeIn()) togetherWith
+                                (slideOutHorizontally { width -> -width } + fadeOut())
+                    } else {
+                        (slideInHorizontally { width -> -width } + fadeIn()) togetherWith
+                                (slideOutHorizontally { width -> width } + fadeOut())
+                    }
                 }
             ) { step ->
                 when (step) {
@@ -151,12 +156,6 @@ private fun WelcomeStep(
 
         Spacer(Modifier.height(48.dp))
 
-        // Feature highlights
-        FeatureRow(icon = "🔒", text = "100% private — data never leaves your device")
-        Spacer(Modifier.height(12.dp))
-        FeatureRow(icon = "⚡", text = "Works offline — no internet required for chat")
-        Spacer(Modifier.height(12.dp))
-        FeatureRow(icon = "🎯", text = "Choose your model — pick the AI that suits you")
 
         Spacer(Modifier.height(48.dp))
 
@@ -188,21 +187,6 @@ private fun WelcomeStep(
     }
 }
 
-@Composable
-private fun FeatureRow(icon: String, text: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(icon, style = MaterialTheme.typography.titleMedium)
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondaryDark
-        )
-    }
-}
 
 @Composable
 private fun ModelSelectionStep(
@@ -413,10 +397,6 @@ private fun GetStartedStep(
             }
             
             if (downloadState !is DownloadState.Downloading && downloadState !is DownloadState.Queued) {
-                TextButton(onClick = onSkip) {
-                    Text("Skip — I'll download later", color = TextSecondaryDark)
-                }
-
                 TextButton(onClick = onBack) {
                     Text("Back", color = TextSecondaryDark)
                 }
