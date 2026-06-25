@@ -330,32 +330,7 @@ private fun GetStartedStep(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "📦",
-            style = MaterialTheme.typography.displayLarge.copy(
-                fontSize = MaterialTheme.typography.displayLarge.fontSize * 1.5
-            )
-        )
 
-        Spacer(Modifier.height(24.dp))
-
-        Text(
-            text = "Ready to Download",
-            style = MaterialTheme.typography.headlineLarge,
-            color = TextPrimaryDark,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        Text(
-            text = "The model will be downloaded to your device.\nThis is a one-time download.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondaryDark,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(Modifier.height(24.dp))
 
         if (selectedModel != null) {
             ModelCard(
