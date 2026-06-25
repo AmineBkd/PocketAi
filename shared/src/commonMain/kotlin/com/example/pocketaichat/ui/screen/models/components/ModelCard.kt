@@ -194,6 +194,7 @@ fun ModelCard(
                                 .clip(RoundedCornerShape(3.dp)),
                             color = PrimaryCyan,
                             trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            drawStopIndicator = {}
                         )
                         Spacer(Modifier.height(8.dp))
                         TextButton(
