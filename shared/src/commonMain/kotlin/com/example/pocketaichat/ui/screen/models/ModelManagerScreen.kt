@@ -174,13 +174,14 @@ private fun StorageInfoCard(availableSpace: String) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("💾", style = MaterialTheme.typography.titleMedium)
+
             Column {
                 Text(
                     "Storage",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     availableSpace,
                     style = MaterialTheme.typography.bodySmall,
