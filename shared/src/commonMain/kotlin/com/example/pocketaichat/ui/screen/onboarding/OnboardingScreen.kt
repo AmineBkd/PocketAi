@@ -138,7 +138,7 @@ private fun WelcomeStep(
         Spacer(Modifier.height(24.dp))
 
         Text(
-            text = "PocketAI",
+            text = "PocketAIChat",
             style = MaterialTheme.typography.displayMedium,
             color = TextPrimaryDark,
             textAlign = TextAlign.Center
