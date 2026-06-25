@@ -19,8 +19,9 @@ import cafe.adriel.voyager.koin.koinScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.example.pocketaichat.data.model.AiModel
+import com.example.pocketaichat.data.model.DownloadState
 import com.example.pocketaichat.ui.screen.chat.ChatScreen
-import com.example.pocketaichat.ui.screen.models.ModelManagerScreen
+import com.example.pocketaichat.ui.screen.models.components.ModelCard
 import com.example.pocketaichat.ui.theme.*
 import com.example.pocketaichat.ui.viewmodel.OnboardingViewModel
 
@@ -75,10 +76,10 @@ class OnboardingScreen : Screen {
                     )
                     2 -> GetStartedStep(
                         selectedModel = uiState.selectedModel,
-                        onDownloadModel = {
-                            viewModel.completeOnboarding()
-                            navigator.replaceAll(ModelManagerScreen(fromOnboarding = true))
-                        },
+                        downloadState = uiState.downloadState,
+                        onDownloadModel = { viewModel.downloadSelectedModel() },
+                        onCancelDownload = { viewModel.cancelDownload() },
+                        onStartChatting = { viewModel.completeOnboarding() },
                         onSkip = { viewModel.completeOnboarding() },
                         onBack = { viewModel.previousStep() }
                     )
@@ -331,7 +332,10 @@ private fun ModelSelectionStep(
 @Composable
 private fun GetStartedStep(
     selectedModel: AiModel?,
+    downloadState: DownloadState,
     onDownloadModel: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onStartChatting: () -> Unit,
     onSkip: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -360,56 +364,63 @@ private fun GetStartedStep(
 
         Spacer(Modifier.height(12.dp))
 
-        if (selectedModel != null) {
-            Text(
-                text = "${selectedModel.name} (${selectedModel.formattedSize})",
-                style = MaterialTheme.typography.titleMedium,
-                color = PrimaryCyan,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(8.dp))
-        }
-
         Text(
-            text = "The model will be downloaded to your device.\nThis is a one-time download — you can chat offline afterward.",
+            text = "The model will be downloaded to your device.\nThis is a one-time download.",
             style = MaterialTheme.typography.bodyMedium,
             color = TextSecondaryDark,
             textAlign = TextAlign.Center
         )
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(24.dp))
 
-        Text(
-            text = "⚠ Make sure you're on Wi-Fi for large downloads",
-            style = MaterialTheme.typography.bodySmall,
-            color = WarningAmber.copy(alpha = 0.8f),
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(Modifier.height(40.dp))
-
-        Button(
-            onClick = onDownloadModel,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = PrimaryCyan,
-                contentColor = DarkBackground
+        if (selectedModel != null) {
+            ModelCard(
+                model = selectedModel,
+                downloadState = downloadState,
+                isActive = false,
+                isDownloadedTab = false,
+                onDownload = onDownloadModel,
+                onCancel = onCancelDownload,
+                onDelete = {},
+                onSetActive = {}
             )
-        ) {
-            Text("Download & Start Chatting", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(24.dp))
         }
 
-        Spacer(Modifier.height(12.dp))
+        if (downloadState is DownloadState.Completed) {
+            Button(
+                onClick = onStartChatting,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PrimaryCyan,
+                    contentColor = DarkBackground
+                )
+            ) {
+                Text("Start Chatting", style = MaterialTheme.typography.titleMedium)
+            }
+        } else {
+            if (downloadState is DownloadState.Idle || downloadState is DownloadState.Failed || downloadState is DownloadState.Cancelled) {
+                Text(
+                    text = "⚠ Make sure you're on Wi-Fi for large downloads",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = WarningAmber.copy(alpha = 0.8f),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(24.dp))
+            }
+            
+            if (downloadState !is DownloadState.Downloading && downloadState !is DownloadState.Queued) {
+                TextButton(onClick = onSkip) {
+                    Text("Skip — I'll download later", color = TextSecondaryDark)
+                }
 
-        TextButton(onClick = onSkip) {
-            Text("Skip — I'll download later", color = TextSecondaryDark)
-        }
-
-        TextButton(onClick = onBack) {
-            Text("Back", color = TextSecondaryDark)
+                TextButton(onClick = onBack) {
+                    Text("Back", color = TextSecondaryDark)
+                }
+            }
         }
     }
 }

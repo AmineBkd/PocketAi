@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import cafe.adriel.voyager.core.model.screenModelScope
+import com.example.pocketaichat.data.remote.ModelDownloadService
 
 data class OnboardingUiState(
     val currentStep: Int = 0,
@@ -20,7 +23,8 @@ data class OnboardingUiState(
 
 class OnboardingViewModel(
     private val modelRepository: ModelRepository,
-    private val preferencesRepository: PreferencesRepository
+    private val preferencesRepository: PreferencesRepository,
+    private val downloadService: ModelDownloadService
 ) : ScreenModel {
 
     private val _uiState = MutableStateFlow(OnboardingUiState())
@@ -32,8 +36,22 @@ class OnboardingViewModel(
         _uiState.update {
             it.copy(
                 availableModels = models,
-                selectedModel = recommended
+                selectedModel = recommended,
+                downloadState = if (recommended != null) modelRepository.downloadStates.value[recommended.id] ?: DownloadState.Idle else DownloadState.Idle
             )
+        }
+
+        screenModelScope.launch {
+            modelRepository.downloadStates.collect { states ->
+                _uiState.update { state ->
+                    val selectedId = state.selectedModel?.id
+                    if (selectedId != null) {
+                        state.copy(downloadState = states[selectedId] ?: DownloadState.Idle)
+                    } else {
+                        state
+                    }
+                }
+            }
         }
     }
 
@@ -46,7 +64,31 @@ class OnboardingViewModel(
     }
 
     fun selectModel(model: AiModel) {
-        _uiState.update { it.copy(selectedModel = model) }
+        _uiState.update { 
+            it.copy(
+                selectedModel = model,
+                downloadState = modelRepository.downloadStates.value[model.id] ?: DownloadState.Idle
+            ) 
+        }
+    }
+
+    fun downloadSelectedModel() {
+        _uiState.value.selectedModel?.let { model ->
+            modelRepository.startDownload(
+                model = model,
+                downloadService = downloadService,
+                onActiveModelChanged = { modelId ->
+                    // Set active model automatically when downloaded during onboarding
+                },
+                preferencesRepository = preferencesRepository
+            )
+        }
+    }
+
+    fun cancelDownload() {
+        _uiState.value.selectedModel?.let { model ->
+            modelRepository.cancelDownload(model.id)
+        }
     }
 
     fun completeOnboarding() {

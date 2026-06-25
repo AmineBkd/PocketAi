@@ -53,7 +53,7 @@ val appModule = module {
     // ViewModels (Voyager ScreenModel - use factory for fresh instances)
     factory { ChatViewModel(get(), get(), get(), get(), get()) }
     factory { ModelManagerViewModel(get(), get(), get()) }
-    factory { OnboardingViewModel(get(), get()) }
+    factory { OnboardingViewModel(get(), get(), get()) }
     factory { SettingsViewModel(get()) }
 }
 
