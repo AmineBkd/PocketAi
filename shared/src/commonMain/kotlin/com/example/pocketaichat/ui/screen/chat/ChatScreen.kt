@@ -3,6 +3,7 @@ package com.example.pocketaichat.ui.screen.chat
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -254,19 +255,19 @@ class ChatScreen : Screen {
                                 autoScrollEnabled = true
                             }
                         }
-
+                        /*
                         // Auto-scroll when new message is added (e.g. user sends)
                         LaunchedEffect(uiState.messages.size) {
                             if (uiState.messages.isNotEmpty()) {
                                 autoScrollEnabled = true
                                 listState.animateScrollToItem(uiState.messages.size)
                             }
-                        }
+                        }*/
 
-                        // Auto-scroll during generation
-                        val lastContent = uiState.messages.lastOrNull()?.content
-                        LaunchedEffect(lastContent) {
-                            if (uiState.messages.isNotEmpty() && uiState.isGenerating && autoScrollEnabled) {
+                        // Follow the generated text: every time content changes, snap to bottom
+                        val lastMessageContent = uiState.messages.lastOrNull()?.content
+                        LaunchedEffect(lastMessageContent) {
+                            if (autoScrollEnabled && uiState.messages.isNotEmpty()) {
                                 listState.scrollToItem(uiState.messages.size)
                             }
                         }

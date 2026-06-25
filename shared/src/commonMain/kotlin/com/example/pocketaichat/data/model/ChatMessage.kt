@@ -7,8 +7,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class MessageRole {
     USER,
-    AI,
-    SYSTEM
+    AI
 }
 
 @Serializable

@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -14,9 +15,6 @@ import androidx.compose.ui.unit.dp
 import com.example.pocketaichat.data.model.ChatMessage
 import com.example.pocketaichat.data.model.MessageRole
 import androidx.compose.ui.graphics.Color
-import com.mikepenz.markdown.m3.Markdown
-import com.mikepenz.markdown.m3.markdownColor
-import com.mikepenz.markdown.m3.markdownTypography
 
 @Composable
 fun MessageBubble(
@@ -68,26 +66,49 @@ fun MessageBubble(
             if (message.isStreaming && message.content.isEmpty()) {
                 TypingIndicator()
             } else {
-                if (isUser || message.isStreaming) {
+                val textColor = when {
+                    isError -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.onSurface
+                }
+
+                if (isUser) {
                     Text(
                         text = message.content,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = when {
-                            isError -> MaterialTheme.colorScheme.error
-                            else -> MaterialTheme.colorScheme.onSurface
-                        }
+                        color = textColor
                     )
                 } else {
-                    Markdown(
-                        content = message.content,
-                        colors = markdownColor(
-                            text = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                            dividerColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        ),
-                        typography = markdownTypography(
-                            text = MaterialTheme.typography.bodyLarge
+                    // Parse markdown into blocks: Text blocks (AnnotatedString, no layout
+                    // teardown) and Table blocks (dedicated composable with horizontal scroll).
+                    val codeBackground = MaterialTheme.colorScheme.surfaceVariant
+                    val blocks = remember(message.content) {
+                        parseMarkdownToBlocks(
+                            markdown = message.content,
+                            textColor = textColor,
+                            codeBackground = codeBackground
                         )
-                    )
+                    }
+
+                    Column {
+                        for (block in blocks) {
+                            when (block) {
+                                is MarkdownBlock.TextBlock -> {
+                                    Text(
+                                        text = block.annotatedString,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = textColor
+                                    )
+                                }
+                                is MarkdownBlock.TableBlock -> {
+                                    MarkdownTableView(
+                                        headers = block.headers,
+                                        rows = block.rows,
+                                        textColor = textColor
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
