@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -110,10 +112,11 @@ fun ChatInput(
                                 }
                             )
                     ) {
-                        Text(
-                            "↑",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = if (value.isNotBlank()) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Send,
+                            contentDescription = "Send",
+                            modifier = Modifier.size(24.dp).padding(start = 4.dp),
+                            tint = if (value.isNotBlank()) {
                                 MaterialTheme.colorScheme.onPrimary
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
