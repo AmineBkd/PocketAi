@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
@@ -119,7 +120,10 @@ class ChatScreen : Screen {
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = uiState.currentModel?.name ?: "No Model",
+                                    text = if (uiState.currentModel != null && (uiState.isModelLoaded || uiState.isLoadingModel))
+                                        uiState.currentModel!!.name
+                                    else
+                                        "No Model",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
@@ -181,26 +185,31 @@ class ChatScreen : Screen {
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = if (uiState.currentModel != null)
+                            text = if (uiState.currentModel != null && uiState.isModelLoaded)
                                 uiState.currentModel!!.name
+                            else if (uiState.isLoadingModel)
+                                "Loading ${uiState.currentModel?.name}..."
                             else
-                                "Download a model to get started",
+                                "No model selected. Download or select a model to get started.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(32.dp))
 
-                        if (uiState.currentModel != null) {
+                        if (uiState.currentModel != null && uiState.isModelLoaded) {
                             SuggestedPrompts(
                                 onPromptSelected = { prompt ->
                                     viewModel.onInputChanged(prompt)
                                 }
                             )
+                        } else if (uiState.isLoadingModel) {
+                            CircularProgressIndicator(color = PrimaryCyan)
                         } else {
                             FilledTonalButton(
                                 onClick = { navigator.push(ModelManagerScreen()) }
                             ) {
-                                Text("Download a Model")
+                                Text("Select or Download a Model")
                             }
                         }
                     }
