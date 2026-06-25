@@ -40,13 +40,13 @@ fun MarkdownTableView(
     val columnCount = maxOf(headers.size, rows.maxOfOrNull { it.size } ?: 0)
 
     // Calculate a fixed width per column based on the longest text across header + all rows.
-    // ~8dp per char + 24dp padding, clamped between 80dp and 280dp.
+    // ~7dp per char + 16dp padding, clamped between 40dp and 280dp.
     val columnWidths = remember(headers, rows) {
         (0 until columnCount).map { col ->
             val headerLen = headers.getOrElse(col) { "" }.length
             val maxBodyLen = rows.maxOfOrNull { it.getOrElse(col) { "" }.length } ?: 0
             val maxLen = maxOf(headerLen, maxBodyLen)
-            maxOf(80, minOf(280, maxLen * 8 + 24)).dp
+            maxOf(40, minOf(280, (maxLen * 7.5).toInt() + 16)).dp
         }
     }
 
@@ -65,7 +65,7 @@ fun MarkdownTableView(
                     Box(
                         modifier = Modifier
                             .width(columnWidths[col])
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
                     ) {
                         val headerText = headers.getOrElse(col) { "" }
                         val styled = remember(headerText) {
@@ -96,7 +96,7 @@ fun MarkdownTableView(
                         Box(
                             modifier = Modifier
                                 .width(columnWidths[col])
-                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                                .padding(horizontal = 8.dp, vertical = 8.dp)
                         ) {
                             val cellText = row.getOrElse(col) { "" }
                             val styled = remember(cellText) {
