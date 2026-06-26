@@ -88,8 +88,20 @@ class ChatScreen : Screen {
                                 },
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                                 badge = {
-                                    IconButton(onClick = { viewModel.deleteChat(convo.id) }) {
-                                        Text("×", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Box(
+                                        modifier = Modifier
+                                            .offset(x = 6.dp)
+                                            .size(32.dp)
+                                            .clip(androidx.compose.foundation.shape.CircleShape)
+                                            .clickable { viewModel.deleteChat(convo.id) },
+                                        contentAlignment = androidx.compose.ui.Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "×",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(bottom = 2.dp) // Optical center tweak
+                                        )
                                     }
                                 }
                             )
