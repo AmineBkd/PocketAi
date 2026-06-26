@@ -37,6 +37,7 @@ import com.example.pocketaichat.ui.screen.models.ModelManagerScreen
 import com.example.pocketaichat.ui.screen.settings.SettingsScreen
 import com.example.pocketaichat.ui.theme.*
 import com.example.pocketaichat.ui.viewmodel.ChatViewModel
+import com.example.pocketaichat.ui.viewmodel.ChatUiState
 import org.koin.compose.koinInject
 
 class ChatScreen : Screen {
@@ -56,126 +57,33 @@ class ChatScreen : Screen {
         ModalNavigationDrawer(
             drawerState = drawerState,
             drawerContent = {
-                ModalDrawerSheet(
-                    modifier = Modifier.width(280.dp),
-                    drawerContainerColor = MaterialTheme.colorScheme.background,
-                    drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
-                ) {
-                    Spacer(Modifier.height(16.dp))
-                    OutlinedButton(
-                        onClick = {
-                            viewModel.createNewChat()
-                            coroutineScope.launch { drawerState.close() }
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
-                        )
-                    ) {
-                        Text("+ New Chat", style = MaterialTheme.typography.titleMedium)
+                ChatDrawerContent(
+                    conversations = uiState.conversations,
+                    activeConversationId = uiState.activeConversationId,
+                    onNewChat = {
+                        viewModel.createNewChat()
+                        coroutineScope.launch { drawerState.close() }
+                    },
+                    onChatSelected = { id ->
+                        viewModel.switchChat(id)
+                        coroutineScope.launch { drawerState.close() }
+                    },
+                    onChatDeleted = { id ->
+                        viewModel.deleteChat(id)
                     }
-                    Spacer(Modifier.height(16.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    Spacer(Modifier.height(8.dp))
-                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                        items(uiState.conversations) { convo ->
-                            val isActive = convo.id == uiState.activeConversationId
-                            NavigationDrawerItem(
-                                label = { Text(convo.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                selected = isActive,
-                                onClick = {
-                                    viewModel.switchChat(convo.id)
-                                    coroutineScope.launch { drawerState.close() }
-                                },
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                                shape = RoundedCornerShape(20.dp),
-                                colors = NavigationDrawerItemDefaults.colors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    unselectedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                ),
-                                badge = {
-                                    Box(
-                                        modifier = Modifier
-                                            .offset(x = 6.dp)
-                                            .size(32.dp)
-                                            .clip(androidx.compose.foundation.shape.CircleShape)
-                                            .clickable { viewModel.deleteChat(convo.id) },
-                                        contentAlignment = androidx.compose.ui.Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = "×",
-                                            style = MaterialTheme.typography.titleLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.padding(bottom = 2.dp) // Optical center tweak
-                                        )
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
+                )
             }
         ) {
             Scaffold(
                 modifier = Modifier.imePadding(),
                 topBar = {
-                    TopAppBar(
-                        navigationIcon = {
-                            IconButton(onClick = { coroutineScope.launch { drawerState.open() } }) {
-                                Icon(Icons.Default.Menu, contentDescription = "Menu")
-                            }
-                        },
-                        title = {
-                        // Model selector pill
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                )
-                                .clickable { viewModel.toggleModelSwitcher() }
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = if (uiState.currentModel != null && (uiState.isModelLoaded || uiState.isLoadingModel))
-                                        uiState.currentModel!!.name
-                                    else
-                                        "No Model",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    "▾",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = PrimaryCyan
-                                )
-                            }
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = viewModel::exportCurrentChat) {
-                            Icon(Icons.Default.Download, contentDescription = "Export Chat")
-                        }
-                        IconButton(onClick = {
-                            navigator.push(SettingsScreen())
-                        }) {
-                            Icon(Icons.Default.Settings, contentDescription = "Settings")
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
+                    ChatTopAppBar(
+                        uiState = uiState,
+                        onMenuClick = { coroutineScope.launch { drawerState.open() } },
+                        onModelClick = { viewModel.toggleModelSwitcher() },
+                        onExportClick = { viewModel.exportCurrentChat() },
+                        onSettingsClick = { navigator.push(SettingsScreen()) }
                     )
-                )
             },
             bottomBar = {
                 ChatInput(
@@ -195,49 +103,11 @@ class ChatScreen : Screen {
             ) {
                 if (uiState.messages.isEmpty()) {
                     // Empty state
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(32.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Spacer(Modifier.height(16.dp))
-                        Text(
-                            text = "Start a conversation",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = if (uiState.currentModel != null && uiState.isModelLoaded)
-                                uiState.currentModel!!.name
-                            else if (uiState.isLoadingModel)
-                                "Loading ${uiState.currentModel?.name}..."
-                            else
-                                "No model selected. Download or select a model to get started.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(Modifier.height(32.dp))
-
-                        if (uiState.currentModel != null && uiState.isModelLoaded) {
-                            SuggestedPrompts(
-                                onPromptSelected = { prompt ->
-                                    viewModel.onInputChanged(prompt)
-                                }
-                            )
-                        } else if (uiState.isLoadingModel) {
-                            CircularProgressIndicator(color = PrimaryCyan)
-                        } else {
-                            FilledTonalButton(
-                                onClick = { navigator.push(ModelManagerScreen()) }
-                            ) {
-                                Text("Select or Download a Model")
-                            }
-                        }
-                    }
+                    EmptyChatState(
+                        uiState = uiState,
+                        onPromptSelected = { prompt -> viewModel.onInputChanged(prompt) },
+                        onManageModelsClick = { navigator.push(ModelManagerScreen()) }
+                    )
                 } else {
                     // Messages list
                     key(uiState.activeConversationId) {
@@ -511,6 +381,182 @@ private fun ModelSwitcherSheet(
                     "Manage Models",
                     color = PrimaryCyan
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatDrawerContent(
+    conversations: List<com.example.pocketaichat.data.model.Conversation>,
+    activeConversationId: String?,
+    onNewChat: () -> Unit,
+    onChatSelected: (String) -> Unit,
+    onChatDeleted: (String) -> Unit
+) {
+    ModalDrawerSheet(
+        modifier = Modifier.width(280.dp),
+        drawerContainerColor = MaterialTheme.colorScheme.background,
+        drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
+    ) {
+        Spacer(Modifier.height(16.dp))
+        OutlinedButton(
+            onClick = onNewChat,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            shape = RoundedCornerShape(24.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+            )
+        ) {
+            Text("+ New Chat", style = MaterialTheme.typography.titleMedium)
+        }
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        Spacer(Modifier.height(8.dp))
+        LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            items(conversations) { convo ->
+                val isActive = convo.id == activeConversationId
+                NavigationDrawerItem(
+                    label = { Text(convo.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    selected = isActive,
+                    onClick = { onChatSelected(convo.id) },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = NavigationDrawerItemDefaults.colors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        unselectedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    badge = {
+                        Box(
+                            modifier = Modifier
+                                .offset(x = 6.dp)
+                                .size(32.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .clickable { onChatDeleted(convo.id) },
+                            contentAlignment = androidx.compose.ui.Alignment.Center
+                        ) {
+                            Text(
+                                text = "×",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 2.dp)
+                            )
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChatTopAppBar(
+    uiState: ChatUiState,
+    onMenuClick: () -> Unit,
+    onModelClick: () -> Unit,
+    onExportClick: () -> Unit,
+    onSettingsClick: () -> Unit
+) {
+    TopAppBar(
+        navigationIcon = {
+            IconButton(onClick = onMenuClick) {
+                Icon(Icons.Default.Menu, contentDescription = "Menu")
+            }
+        },
+        title = {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    )
+                    .clickable { onModelClick() }
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = if (uiState.currentModel != null && (uiState.isModelLoaded || uiState.isLoadingModel))
+                            uiState.currentModel.name
+                        else
+                            "No Model",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "▾",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = PrimaryCyan
+                    )
+                }
+            }
+        },
+        actions = {
+            IconButton(onClick = onExportClick) {
+                Icon(Icons.Default.Download, contentDescription = "Export Chat")
+            }
+            IconButton(onClick = onSettingsClick) {
+                Icon(Icons.Default.Settings, contentDescription = "Settings")
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background
+        )
+    )
+}
+
+@Composable
+private fun EmptyChatState(
+    uiState: ChatUiState,
+    onPromptSelected: (String) -> Unit,
+    onManageModelsClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = "Start a conversation",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = if (uiState.currentModel != null && uiState.isModelLoaded)
+                uiState.currentModel.name
+            else if (uiState.isLoadingModel)
+                "Loading ${uiState.currentModel?.name}..."
+            else
+                "No model selected. Download or select a model to get started.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(32.dp))
+
+        if (uiState.currentModel != null && uiState.isModelLoaded) {
+            SuggestedPrompts(
+                onPromptSelected = onPromptSelected
+            )
+        } else if (uiState.isLoadingModel) {
+            CircularProgressIndicator(color = PrimaryCyan)
+        } else {
+            FilledTonalButton(
+                onClick = onManageModelsClick
+            ) {
+                Text("Select or Download a Model")
             }
         }
     }

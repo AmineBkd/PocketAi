@@ -32,6 +32,7 @@ class ChatRepository(
 
     private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var generationJob: Job? = null
+    private var saveJob: Job? = null
 
     init {
         loadConversations()
@@ -49,6 +50,14 @@ class ChatRepository(
             e.printStackTrace()
             // If parsing fails, reset
             preferencesRepository.savedConversationsJson = null
+        }
+    }
+
+    private fun requestSaveConversations() {
+        saveJob?.cancel()
+        saveJob = repositoryScope.launch {
+            kotlinx.coroutines.delay(500) // Debounce for 500ms
+            saveConversations()
         }
     }
 
@@ -70,7 +79,7 @@ class ChatRepository(
         val conversation = Conversation.create(modelId)
         _conversations.update { it + conversation }
         _activeConversation.value = conversation
-        saveConversations()
+        requestSaveConversations()
         return conversation
     }
 
@@ -100,7 +109,7 @@ class ChatRepository(
                 }
             }
         }
-        saveConversations()
+        requestSaveConversations()
     }
 
     fun updateLastMessage(conversationId: String, updatedMessage: ChatMessage) {
@@ -121,6 +130,7 @@ class ChatRepository(
                 }
             }
         }
+        requestSaveConversations()
     }
 
     fun clearConversation(conversationId: String, inferenceEngine: LlmInferenceEngine? = null) {
@@ -137,7 +147,7 @@ class ChatRepository(
                 }
             }
         }
-        saveConversations()
+        requestSaveConversations()
         inferenceEngine?.clearHistory(conversationId)
     }
 
@@ -146,7 +156,7 @@ class ChatRepository(
         if (_activeConversation.value?.id == conversationId) {
             _activeConversation.value = _conversations.value.firstOrNull()
         }
-        saveConversations()
+        requestSaveConversations()
         inferenceEngine?.clearHistory(conversationId)
     }
 
@@ -205,7 +215,7 @@ class ChatRepository(
                 updateLastMessage(conversationId, errorMsg)
             } finally {
                 _isGenerating.value = false
-                saveConversations()
+                requestSaveConversations()
             }
         }
     }
