@@ -104,7 +104,7 @@ class OnboardingScreen : Screen {
                             .size(if (index == uiState.currentStep) 24.dp else 8.dp, 8.dp)
                             .clip(CircleShape)
                             .background(
-                                if (index == uiState.currentStep) PrimaryCyan
+                                if (index == uiState.currentStep) MaterialTheme.colorScheme.primary
                                 else TextTertiaryDark
                             )
                     )
@@ -132,7 +132,7 @@ private fun WelcomeStep(
             style = MaterialTheme.typography.displayLarge.copy(
                 fontSize = MaterialTheme.typography.displayLarge.fontSize * 2
             ),
-            color = PrimaryCyan
+            color = MaterialTheme.colorScheme.primary
         )
 
         Spacer(Modifier.height(24.dp))
@@ -166,7 +166,7 @@ private fun WelcomeStep(
                 .height(56.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = PrimaryCyan,
+                containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = DarkBackground
             )
         ) {
@@ -230,13 +230,13 @@ private fun ModelSelectionStep(
                     .clickable { onModelSelected(model) },
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = if (isSelected) PrimaryCyan.copy(alpha = 0.1f)
+                    containerColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
                     else DarkSurfaceVariant
                 ),
                 border = if (isSelected) {
                     CardDefaults.outlinedCardBorder().copy(
                         width = 2.dp,
-                        brush = Brush.linearGradient(listOf(PrimaryCyan, SecondaryTeal))
+                        brush = Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, SecondaryTeal))
                     )
                 } else null
             ) {
@@ -254,7 +254,7 @@ private fun ModelSelectionStep(
                             Text(
                                 model.name,
                                 style = MaterialTheme.typography.titleMedium,
-                                color = if (isSelected) PrimaryCyan else TextPrimaryDark
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else TextPrimaryDark
                             )
                             if (model.recommended) {
                                 Text(
@@ -282,7 +282,7 @@ private fun ModelSelectionStep(
                         selected = isSelected,
                         onClick = { onModelSelected(model) },
                         colors = RadioButtonDefaults.colors(
-                            selectedColor = PrimaryCyan
+                            selectedColor = MaterialTheme.colorScheme.primary
                         )
                     )
                 }
@@ -298,7 +298,7 @@ private fun ModelSelectionStep(
                 .height(56.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = PrimaryCyan,
+                containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = DarkBackground
             ),
             enabled = selectedModel != null
@@ -353,7 +353,7 @@ private fun GetStartedStep(
                     .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PrimaryCyan,
+                    containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = DarkBackground
                 )
             ) {

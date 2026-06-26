@@ -36,9 +36,9 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = PrimaryCyanDark,
+    primary = PrimaryCyanLight,
     onPrimary = LightBackground,
-    primaryContainer = PrimaryCyan,
+    primaryContainer = PrimaryCyanDark,
     onPrimaryContainer = TextPrimaryLight,
     secondary = SecondaryTeal,
     onSecondary = LightBackground,

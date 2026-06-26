@@ -3,8 +3,9 @@ package com.example.pocketaichat.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // ── Primary Brand Colors ──
-val PrimaryCyan = Color(0xFFA8C7FA) // Gemini pastel blue
+val PrimaryCyan = Color(0xFFA8C7FA) // Gemini pastel blue (Dark Mode)
 val PrimaryCyanDark = Color(0xFF8AB4F8)
+val PrimaryCyanLight = Color(0xFF0A56D1) // Darker blue for Light Mode
 val SecondaryTeal = Color(0xFF26A69A)
 val AccentAmber = Color(0xFFFFB74D)
 

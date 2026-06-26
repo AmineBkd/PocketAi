@@ -33,7 +33,7 @@ fun ModelCard(
             .animateContentSize(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isActive) PrimaryCyan.copy(alpha = 0.08f)
+            containerColor = if (isActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
             else MaterialTheme.colorScheme.surfaceContainerHigh
         )
     ) {
@@ -116,8 +116,8 @@ fun ModelCard(
                                     onClick = onSetActive,
                                     modifier = Modifier.weight(1f),
                                     colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = PrimaryCyan.copy(alpha = 0.15f),
-                                        contentColor = PrimaryCyan
+                                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                        contentColor = MaterialTheme.colorScheme.primary
                                     )
                                 ) {
                                     Text("Set Active")
@@ -140,7 +140,7 @@ fun ModelCard(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = PrimaryCyan,
+                                containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = DarkBackground
                             )
                         ) {
@@ -158,7 +158,7 @@ fun ModelCard(
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
-                            color = PrimaryCyan
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Text(
                             "Queued…",
@@ -182,7 +182,7 @@ fun ModelCard(
                             Text(
                                 "${downloadState.progressPercent}%",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = PrimaryCyan
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                         Spacer(Modifier.height(8.dp))
@@ -192,7 +192,7 @@ fun ModelCard(
                                 .fillMaxWidth()
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(3.dp)),
-                            color = PrimaryCyan,
+                            color = MaterialTheme.colorScheme.primary,
                             trackColor = MaterialTheme.colorScheme.surfaceVariant,
                             drawStopIndicator = {}
                         )
@@ -237,8 +237,8 @@ fun ModelCard(
                                     onClick = onSetActive,
                                     modifier = Modifier.weight(1f),
                                     colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = PrimaryCyan.copy(alpha = 0.15f),
-                                        contentColor = PrimaryCyan
+                                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                        contentColor = MaterialTheme.colorScheme.primary
                                     )
                                 ) {
                                     Text("Set Active")

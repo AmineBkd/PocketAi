@@ -235,7 +235,7 @@ class ChatScreen : Screen {
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             CircularProgressIndicator(
-                                color = PrimaryCyan,
+                                color = MaterialTheme.colorScheme.primary,
                                 strokeWidth = 3.dp
                             )
                             Text(
@@ -343,7 +343,7 @@ private fun ModelSwitcherSheet(
                         headlineContent = {
                             Text(
                                 model.name,
-                                color = if (isActive) PrimaryCyan
+                                color = if (isActive) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurface
                             )
                         },
@@ -357,7 +357,7 @@ private fun ModelSwitcherSheet(
                             if (isActive) {
                                 Text(
                                     "●",
-                                    color = PrimaryCyan,
+                                    color = MaterialTheme.colorScheme.primary,
                                     style = MaterialTheme.typography.titleMedium
                                 )
                             }
@@ -379,7 +379,7 @@ private fun ModelSwitcherSheet(
             ) {
                 Text(
                     "Manage Models",
-                    color = PrimaryCyan
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -494,7 +494,7 @@ private fun ChatTopAppBar(
                     Text(
                         "▾",
                         style = MaterialTheme.typography.labelMedium,
-                        color = PrimaryCyan
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -551,7 +551,7 @@ private fun EmptyChatState(
                 onPromptSelected = onPromptSelected
             )
         } else if (uiState.isLoadingModel) {
-            CircularProgressIndicator(color = PrimaryCyan)
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
         } else {
             FilledTonalButton(
                 onClick = onManageModelsClick

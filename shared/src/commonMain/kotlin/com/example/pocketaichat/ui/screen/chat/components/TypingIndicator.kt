@@ -11,7 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
-import com.example.pocketaichat.ui.theme.PrimaryCyan
+
 
 @Composable
 fun TypingIndicator(
@@ -64,6 +64,6 @@ private fun Dot(alpha: Float) {
         modifier = Modifier
             .size(8.dp)
             .alpha(alpha)
-            .background(PrimaryCyan, CircleShape)
+            .background(MaterialTheme.colorScheme.primary, CircleShape)
     )
 }

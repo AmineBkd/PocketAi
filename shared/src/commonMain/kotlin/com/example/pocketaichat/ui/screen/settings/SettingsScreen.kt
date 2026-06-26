@@ -67,7 +67,7 @@ class SettingsScreen : Screen {
                         supportingContent = {
                             Text(
                                 uiState.activeModelId ?: "No model selected",
-                                color = if (uiState.activeModelId != null) PrimaryCyan
+                                color = if (uiState.activeModelId != null) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
@@ -81,8 +81,8 @@ class SettingsScreen : Screen {
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PrimaryCyan.copy(alpha = 0.15f),
-                            contentColor = PrimaryCyan
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                            contentColor = MaterialTheme.colorScheme.primary
                         )
                     ) {
                         Text("Open Model Manager")
@@ -104,7 +104,7 @@ class SettingsScreen : Screen {
                             Text(
                                 "%.2f".format(uiState.inferenceConfig.temperature),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = PrimaryCyan
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                         Text(
@@ -118,8 +118,8 @@ class SettingsScreen : Screen {
                             valueRange = 0f..2f,
                             steps = 19,
                             colors = SliderDefaults.colors(
-                                thumbColor = PrimaryCyan,
-                                activeTrackColor = PrimaryCyan
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary
                             )
                         )
                     }
@@ -139,7 +139,7 @@ class SettingsScreen : Screen {
                             Text(
                                 "${uiState.inferenceConfig.maxTokens}",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = PrimaryCyan
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                         Slider(
@@ -148,8 +148,8 @@ class SettingsScreen : Screen {
                             valueRange = 128f..4096f,
                             steps = 30,
                             colors = SliderDefaults.colors(
-                                thumbColor = PrimaryCyan,
-                                activeTrackColor = PrimaryCyan
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary
                             )
                         )
                     }
@@ -166,7 +166,7 @@ class SettingsScreen : Screen {
                             Text(
                                 "${uiState.inferenceConfig.topK}",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = PrimaryCyan
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                         Slider(
@@ -175,8 +175,8 @@ class SettingsScreen : Screen {
                             valueRange = 1f..100f,
                             steps = 98,
                             colors = SliderDefaults.colors(
-                                thumbColor = PrimaryCyan,
-                                activeTrackColor = PrimaryCyan
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary
                             )
                         )
                     }
@@ -191,8 +191,8 @@ class SettingsScreen : Screen {
                                 checked = uiState.isDarkTheme,
                                 onCheckedChange = { viewModel.toggleTheme() },
                                 colors = SwitchDefaults.colors(
-                                    checkedThumbColor = PrimaryCyan,
-                                    checkedTrackColor = PrimaryCyan.copy(alpha = 0.3f)
+                                    checkedThumbColor = MaterialTheme.colorScheme.primary,
+                                    checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
                                 )
                             )
                         }
@@ -229,7 +229,7 @@ private fun SettingsSection(
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
-            color = PrimaryCyan,
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(bottom = 8.dp, start = 4.dp)
         )
         Card(

@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.example.pocketaichat.ui.theme.PrimaryCyan
+
 
 @Composable
 fun SuggestedPrompts(
@@ -63,7 +63,7 @@ private fun PromptChip(
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = PrimaryCyan
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }

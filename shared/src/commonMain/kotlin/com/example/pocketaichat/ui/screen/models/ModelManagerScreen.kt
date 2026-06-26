@@ -57,7 +57,7 @@ data class ModelManagerScreen(
                             TextButton(onClick = {
                                 navigator.replaceAll(ChatScreen())
                             }) {
-                                Text("Done", color = PrimaryCyan)
+                                Text("Done", color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     },
@@ -84,7 +84,7 @@ data class ModelManagerScreen(
                     shape = RoundedCornerShape(16.dp),
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = PrimaryCyan,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
@@ -95,11 +95,11 @@ data class ModelManagerScreen(
                 SecondaryTabRow(
                     selectedTabIndex = uiState.selectedTab,
                     containerColor = MaterialTheme.colorScheme.background,
-                    contentColor = PrimaryCyan,
+                    contentColor = MaterialTheme.colorScheme.primary,
                     indicator = { 
                         TabRowDefaults.SecondaryIndicator(
                             Modifier.tabIndicatorOffset(uiState.selectedTab),
-                            color = PrimaryCyan
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 ) {
@@ -109,7 +109,7 @@ data class ModelManagerScreen(
                         text = {
                             Text(
                                 "Available",
-                                color = if (uiState.selectedTab == 0) PrimaryCyan
+                                color = if (uiState.selectedTab == 0) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -120,7 +120,7 @@ data class ModelManagerScreen(
                         text = {
                             Text(
                                 "Downloaded (${uiState.downloadedModels.size})",
-                                color = if (uiState.selectedTab == 1) PrimaryCyan
+                                color = if (uiState.selectedTab == 1) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
