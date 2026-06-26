@@ -117,13 +117,19 @@ class SettingsScreen : Screen {
                             onValueChange = { viewModel.updateTemperature(it) },
                             valueRange = 0f..2f,
                             steps = 19,
-                            colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                                activeTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                activeTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                                inactiveTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                            )
+                            track = { sliderState ->
+                                SliderDefaults.Track(
+                                    sliderState = sliderState,
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                        activeTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        activeTickColor = MaterialTheme.colorScheme.primary,
+                                        inactiveTickColor = MaterialTheme.colorScheme.primary
+                                    ),
+                                    drawStopIndicator = null
+                                )
+                            }
                         )
                     }
 
@@ -150,13 +156,19 @@ class SettingsScreen : Screen {
                             onValueChange = { viewModel.updateMaxTokens(it.toInt()) },
                             valueRange = 128f..4096f,
                             steps = 30,
-                            colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                                activeTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                activeTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                                inactiveTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                            )
+                            track = { sliderState ->
+                                SliderDefaults.Track(
+                                    sliderState = sliderState,
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                        activeTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        activeTickColor = MaterialTheme.colorScheme.primary,
+                                        inactiveTickColor = MaterialTheme.colorScheme.primary
+                                    ),
+                                    drawStopIndicator = null
+                                )
+                            }
                         )
                     }
 
@@ -180,13 +192,19 @@ class SettingsScreen : Screen {
                             onValueChange = { viewModel.updateTopK(it.toInt()) },
                             valueRange = 1f..100f,
                             steps = 98,
-                            colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                                activeTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                activeTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                                inactiveTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                            )
+                            track = { sliderState ->
+                                SliderDefaults.Track(
+                                    sliderState = sliderState,
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                        activeTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        activeTickColor = MaterialTheme.colorScheme.primary,
+                                        inactiveTickColor = MaterialTheme.colorScheme.primary
+                                    ),
+                                    drawStopIndicator = null
+                                )
+                            }
                         )
                     }
                 }
@@ -218,7 +236,7 @@ class SettingsScreen : Screen {
                     ListItem(
                         headlineContent = { Text("Powered by") },
                         supportingContent = {
-                            Text("MediaPipe LLM Inference + Compose Multiplatform")
+                            Text("LitertLM LLM, KMP, Compose Multi Platform")
                         }
                     )
                 }
