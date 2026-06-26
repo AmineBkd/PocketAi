@@ -67,10 +67,7 @@ fun ChatInput(
                 maxLines = 5,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = ImeAction.Send
-                ),
-                keyboardActions = KeyboardActions(
-                    onSend = { if (value.isNotBlank() && !isGenerating) onSend() }
+                    imeAction = ImeAction.Default
                 )
             )
 
