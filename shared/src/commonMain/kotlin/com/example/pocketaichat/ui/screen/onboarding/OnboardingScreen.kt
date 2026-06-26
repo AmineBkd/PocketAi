@@ -268,8 +268,7 @@ private fun ModelSelectionStep(
                         Text(
                             model.description,
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondaryDark,
-                            maxLines = 2
+                            color = TextSecondaryDark
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
