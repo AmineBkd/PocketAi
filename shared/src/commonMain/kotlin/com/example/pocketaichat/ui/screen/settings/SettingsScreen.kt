@@ -118,8 +118,11 @@ class SettingsScreen : Screen {
                             valueRange = 0f..2f,
                             steps = 19,
                             colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary
+                                thumbColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                activeTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                activeTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                inactiveTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
                             )
                         )
                     }
@@ -148,8 +151,11 @@ class SettingsScreen : Screen {
                             valueRange = 128f..4096f,
                             steps = 30,
                             colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary
+                                thumbColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                activeTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                activeTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                inactiveTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
                             )
                         )
                     }
@@ -175,8 +181,11 @@ class SettingsScreen : Screen {
                             valueRange = 1f..100f,
                             steps = 98,
                             colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary
+                                thumbColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                activeTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                activeTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                inactiveTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
                             )
                         )
                     }
