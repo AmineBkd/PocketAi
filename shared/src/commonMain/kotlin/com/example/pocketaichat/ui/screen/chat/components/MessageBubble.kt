@@ -16,6 +16,13 @@ import androidx.compose.ui.unit.dp
 import com.example.pocketaichat.data.model.ChatMessage
 import com.example.pocketaichat.data.model.MessageRole
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 
 @Composable
 fun MessageBubble(
@@ -72,46 +79,68 @@ fun MessageBubble(
                     else -> MaterialTheme.colorScheme.onSurface
                 }
 
-                if (isUser) {
-                    Text(
-                        text = message.content,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = textColor
-                    )
-                } else {
-                    // Parse markdown into blocks: Text blocks (AnnotatedString, no layout
-                    // teardown) and Table blocks (dedicated composable with horizontal scroll).
-                    val codeBackground = MaterialTheme.colorScheme.surfaceVariant
-                    val blocks = remember(message.content) {
-                        parseMarkdownToBlocks(
-                            markdown = message.content,
-                            textColor = textColor,
-                            codeBackground = codeBackground
+                SelectionContainer {
+                    if (isUser) {
+                        Text(
+                            text = message.content,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = textColor
                         )
-                    }
+                    } else {
+                        // Parse markdown into blocks: Text blocks (AnnotatedString, no layout
+                        // teardown) and Table blocks (dedicated composable with horizontal scroll).
+                        val codeBackground = MaterialTheme.colorScheme.surfaceVariant
+                        val blocks = remember(message.content) {
+                            parseMarkdownToBlocks(
+                                markdown = message.content,
+                                textColor = textColor,
+                                codeBackground = codeBackground
+                            )
+                        }
 
-                    Column {
-                        for (block in blocks) {
-                            when (block) {
-                                is MarkdownBlock.TextBlock -> {
-                                    Text(
-                                        text = block.annotatedString,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = textColor
-                                    )
+                        Column {
+                            for (block in blocks) {
+                                when (block) {
+                                    is MarkdownBlock.TextBlock -> {
+                                        Text(
+                                            text = block.annotatedString,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = textColor
+                                        )
+                                    }
+                                    is MarkdownBlock.TableBlock -> {
+                                        MarkdownTableView(
+                                            headers = block.headers,
+                                            rows = block.rows,
+                                            textColor = textColor
+                                        )
+                                    }
+                                    is MarkdownBlock.DividerBlock -> {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(vertical = 8.dp),
+                                            color = textColor.copy(alpha = 0.2f)
+                                        )
+                                    }
                                 }
-                                is MarkdownBlock.TableBlock -> {
-                                    MarkdownTableView(
-                                        headers = block.headers,
-                                        rows = block.rows,
-                                        textColor = textColor
-                                    )
-                                }
-                                is MarkdownBlock.DividerBlock -> {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(vertical = 8.dp),
-                                        color = textColor.copy(alpha = 0.2f)
-                                    )
+                            }
+                            
+                            if (!message.isStreaming && message.content.isNotEmpty()) {
+                                val clipboardManager = LocalClipboardManager.current
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    IconButton(
+                                        onClick = { clipboardManager.setText(AnnotatedString(message.content)) },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.ContentCopy,
+                                            contentDescription = "Copy message",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
