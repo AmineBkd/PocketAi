@@ -200,6 +200,33 @@ private fun buildAnnotatedStringFromLines(
             }
 
             // --- Headings ---
+            if (trimmed.startsWith("###### ")) {
+                val headingText = trimmed.removePrefix("###### ")
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 14.sp)) {
+                    appendInlineMarkdown(headingText, textColor, codeBackground)
+                }
+                append("\n\n")
+                i++
+                continue
+            }
+            if (trimmed.startsWith("##### ")) {
+                val headingText = trimmed.removePrefix("##### ")
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 15.sp)) {
+                    appendInlineMarkdown(headingText, textColor, codeBackground)
+                }
+                append("\n\n")
+                i++
+                continue
+            }
+            if (trimmed.startsWith("#### ")) {
+                val headingText = trimmed.removePrefix("#### ")
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 16.sp)) {
+                    appendInlineMarkdown(headingText, textColor, codeBackground)
+                }
+                append("\n\n")
+                i++
+                continue
+            }
             if (trimmed.startsWith("### ")) {
                 val headingText = trimmed.removePrefix("### ")
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 18.sp)) {
