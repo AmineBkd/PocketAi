@@ -23,6 +23,7 @@ sealed class MarkdownBlock {
         val rows: List<List<String>>
     ) : MarkdownBlock()
     data object DividerBlock : MarkdownBlock()
+    data class CodeBlock(val language: String, val code: String) : MarkdownBlock()
 }
 
 /**
@@ -86,16 +87,18 @@ fun parseMarkdownToBlocks(
 
         // --- Code blocks ---
         if (trimmed.startsWith("```")) {
-            textBuffer.add("```")
+            flushTextBuffer()
+            val language = trimmed.removePrefix("```").trim()
+            val codeLines = mutableListOf<String>()
             i++
             while (i < lines.size && !lines[i].trimStart().startsWith("```")) {
-                textBuffer.add(lines[i])
+                codeLines.add(lines[i])
                 i++
             }
             if (i < lines.size) {
-                textBuffer.add("```")
                 i++
             }
+            blocks.add(MarkdownBlock.CodeBlock(language, codeLines.joinToString("\n")))
             continue
         }
 

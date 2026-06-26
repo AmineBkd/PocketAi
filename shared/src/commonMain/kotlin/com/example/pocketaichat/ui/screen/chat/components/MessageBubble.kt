@@ -21,8 +21,10 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.isSystemInDarkTheme
 
 @Composable
 fun MessageBubble(
@@ -120,6 +122,59 @@ fun MessageBubble(
                                             modifier = Modifier.padding(vertical = 8.dp),
                                             color = textColor.copy(alpha = 0.2f)
                                         )
+                                    }
+                                    is MarkdownBlock.CodeBlock -> {
+                                        val clipboardManager = LocalClipboardManager.current
+                                        val codeBackground = if (isSystemInDarkTheme()) Color(0xFF1E1E1E) else Color(0xFFF5F5F5)
+
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(codeBackground)
+                                        ) {
+                                            // Header
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = block.language.ifEmpty { "Code" },
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                
+                                                if (!message.isStreaming || block.code.isNotEmpty()) {
+                                                    IconButton(
+                                                        onClick = { clipboardManager.setText(AnnotatedString(block.code)) },
+                                                        modifier = Modifier.size(24.dp)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.ContentCopy,
+                                                            contentDescription = "Copy code",
+                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            modifier = Modifier.size(14.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            
+                                            // Code content
+                                            val highlightedCode = remember(block.code) { highlightCode(block.code) }
+                                            Text(
+                                                text = highlightedCode,
+                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                                                ),
+                                                color = textColor,
+                                                modifier = Modifier.padding(12.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
