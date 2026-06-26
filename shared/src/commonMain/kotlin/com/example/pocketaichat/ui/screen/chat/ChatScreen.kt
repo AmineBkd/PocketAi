@@ -111,6 +111,7 @@ class ChatScreen : Screen {
             }
         ) {
             Scaffold(
+                modifier = Modifier.imePadding(),
                 topBar = {
                     TopAppBar(
                         navigationIcon = {
