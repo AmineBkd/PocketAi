@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.isSystemInDarkTheme
 
@@ -125,7 +126,8 @@ fun MessageBubble(
                                     }
                                     is MarkdownBlock.CodeBlock -> {
                                         val clipboardManager = LocalClipboardManager.current
-                                        val codeBackground = if (isSystemInDarkTheme()) Color(0xFF1E1E1E) else Color(0xFFF5F5F5)
+                                        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                                        val codeBackground = if (isDark) Color(0xFF1E1E1E) else Color(0xFFF5F5F5)
 
                                         Column(
                                             modifier = Modifier
@@ -165,7 +167,7 @@ fun MessageBubble(
                                             }
                                             
                                             // Code content
-                                            val highlightedCode = remember(block.code) { highlightCode(block.code) }
+                                            val highlightedCode = remember(block.code, isDark) { highlightCode(block.code, isDark) }
                                             Text(
                                                 text = highlightedCode,
                                                 style = MaterialTheme.typography.bodyMedium.copy(
