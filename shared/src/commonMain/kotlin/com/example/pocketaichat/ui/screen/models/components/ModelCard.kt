@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import com.example.pocketaichat.data.model.AiModel
 import com.example.pocketaichat.data.model.DownloadState
 import com.example.pocketaichat.ui.theme.*
@@ -207,16 +209,52 @@ fun ModelCard(
                 }
 
                 is DownloadState.Completed -> {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("✓", color = SuccessGreen, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Downloaded",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SuccessGreen
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (!isActive) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = "Downloaded",
+                                    tint = SuccessGreen,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    "Downloaded",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SuccessGreen
+                                )
+                            }
+                        }
+                        
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (!isActive) {
+                                FilledTonalButton(
+                                    onClick = onSetActive,
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = PrimaryCyan.copy(alpha = 0.15f),
+                                        contentColor = PrimaryCyan
+                                    )
+                                ) {
+                                    Text("Set Active")
+                                }
+                            }
+                            if (isDownloadedTab) {
+                                OutlinedButton(
+                                    onClick = onDelete,
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = ErrorRed
+                                    )
+                                ) {
+                                    Text("Delete")
+                                }
+                            }
+                        }
                     }
                 }
 
