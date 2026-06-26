@@ -75,6 +75,7 @@ class ChatScreen : Screen {
                     }
                     Spacer(Modifier.height(16.dp))
                     HorizontalDivider()
+                    Spacer(Modifier.height(8.dp))
                     LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
                         items(uiState.conversations) { convo ->
                             val isActive = convo.id == uiState.activeConversationId
