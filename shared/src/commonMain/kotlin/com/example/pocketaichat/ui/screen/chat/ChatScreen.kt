@@ -58,7 +58,8 @@ class ChatScreen : Screen {
             drawerContent = {
                 ModalDrawerSheet(
                     modifier = Modifier.width(280.dp),
-                    drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    drawerContainerColor = MaterialTheme.colorScheme.background,
+                    drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
                 ) {
                     Spacer(Modifier.height(16.dp))
                     OutlinedButton(
@@ -67,14 +68,16 @@ class ChatScreen : Screen {
                             coroutineScope.launch { drawerState.close() }
                         },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurface
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
                         )
                     ) {
-                        Text("+ New Chat")
+                        Text("+ New Chat", style = MaterialTheme.typography.titleMedium)
                     }
                     Spacer(Modifier.height(16.dp))
-                    HorizontalDivider()
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     Spacer(Modifier.height(8.dp))
                     LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
                         items(uiState.conversations) { convo ->
@@ -87,6 +90,13 @@ class ChatScreen : Screen {
                                     coroutineScope.launch { drawerState.close() }
                                 },
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                shape = RoundedCornerShape(20.dp),
+                                colors = NavigationDrawerItemDefaults.colors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    unselectedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
                                 badge = {
                                     Box(
                                         modifier = Modifier
