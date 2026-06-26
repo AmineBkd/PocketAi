@@ -212,7 +212,7 @@ class SettingsScreen : Screen {
                 SettingsSection(title = "About") {
                     ListItem(
                         headlineContent = { Text("PocketAI Chat") },
-                        supportingContent = { Text("Version 1.0.0") }
+                        supportingContent = { Text("Version ${com.example.pocketaichat.AppConfig.version}") }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     ListItem(

@@ -20,6 +20,12 @@ import org.koin.core.context.GlobalContext.startKoin
 class PocketAiChatApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        try {
+            val pInfo = packageManager.getPackageInfo(packageName, 0)
+            AppConfig.version = pInfo.versionName ?: "1.0.0"
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
         startKoin {
             androidLogger()
             androidContext(this@PocketAiChatApplication)
