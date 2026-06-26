@@ -22,6 +22,7 @@ sealed class MarkdownBlock {
         val headers: List<String>,
         val rows: List<List<String>>
     ) : MarkdownBlock()
+    data object DividerBlock : MarkdownBlock()
 }
 
 /**
@@ -52,6 +53,14 @@ fun parseMarkdownToBlocks(
     while (i < lines.size) {
         val line = lines[i]
         val trimmed = line.trimStart()
+
+        // --- Detect horizontal rules ---
+        if (isHorizontalRule(line)) {
+            flushTextBuffer()
+            blocks.add(MarkdownBlock.DividerBlock)
+            i++
+            continue
+        }
 
         // --- Detect table: a line starting with | ---
         if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
@@ -111,6 +120,14 @@ fun parseMarkdownToAnnotatedString(
 }
 
 // ─── Internal helpers ───────────────────────────────────────────────────────
+
+private fun isHorizontalRule(line: String): Boolean {
+    val noSpaces = line.trim().replace(" ", "").replace("\t", "")
+    if (noSpaces.length < 3) return false
+    val first = noSpaces.first()
+    if (first != '-' && first != '*' && first != '_') return false
+    return noSpaces.all { it == first }
+}
 
 private fun isTableSeparator(line: String): Boolean {
     val cleaned = line.trim().removePrefix("|").removeSuffix("|")

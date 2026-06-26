@@ -4,6 +4,7 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -104,6 +105,12 @@ fun MessageBubble(
                                         headers = block.headers,
                                         rows = block.rows,
                                         textColor = textColor
+                                    )
+                                }
+                                is MarkdownBlock.DividerBlock -> {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(vertical = 8.dp),
+                                        color = textColor.copy(alpha = 0.2f)
                                     )
                                 }
                             }
