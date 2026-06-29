@@ -159,6 +159,15 @@ class ChatScreen : Screen {
                             }
                         }
 
+                        // When generation finishes, the copy icon might appear and expand the layout.
+                        // Scroll to bottom one last time if we are auto-scrolling.
+                        LaunchedEffect(uiState.isGenerating) {
+                            if (!uiState.isGenerating && autoScrollEnabled && uiState.messages.isNotEmpty()) {
+                                delay(50) // wait for layout pass
+                                listState.animateScrollToItem(uiState.messages.size)
+                            }
+                        }
+
                         // Also auto-scroll on initial load of this chat
                         LaunchedEffect(Unit) {
                             if (uiState.messages.isNotEmpty()) {
