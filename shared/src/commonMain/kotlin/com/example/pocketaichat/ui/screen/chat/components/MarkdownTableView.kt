@@ -150,7 +150,7 @@ private fun Modifier.horizontalScrollbar(
         }
     }
     
-    val showScrollbar = isScrollInProgress || !hasScrolled
+    val showScrollbar = isScrollInProgress || !hasScrolled || state.value == 0 || state.value == state.maxValue
     
     val alpha by animateFloatAsState(
         targetValue = if (showScrollbar) 0.5f else 0f,
