@@ -255,7 +255,7 @@ class SettingsScreen : Screen {
                     ListItem(
                         headlineContent = { Text("Powered by") },
                         supportingContent = {
-                            Text("LitertLM LLM, KMP, Compose Multi Platform")
+                            Text("LitertLM, CMP, KMP")
                         }
                     )
                 }
