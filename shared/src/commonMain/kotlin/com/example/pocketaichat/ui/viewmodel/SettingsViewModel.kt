@@ -1,12 +1,14 @@
 package com.example.pocketaichat.ui.viewmodel
 
 import cafe.adriel.voyager.core.model.ScreenModel
+import cafe.adriel.voyager.core.model.screenModelScope
 import com.example.pocketaichat.data.model.InferenceConfig
 import com.example.pocketaichat.data.repository.PreferencesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val isDarkTheme: Boolean = true,
@@ -25,9 +27,14 @@ class SettingsViewModel(
         _uiState.update {
             it.copy(
                 isDarkTheme = preferencesRepository.isDarkTheme,
-                inferenceConfig = preferencesRepository.inferenceConfig,
-                activeModelId = preferencesRepository.activeModelId
+                inferenceConfig = preferencesRepository.inferenceConfig
             )
+        }
+        
+        screenModelScope.launch {
+            preferencesRepository.activeModelIdFlow.collect { modelId ->
+                _uiState.update { it.copy(activeModelId = modelId) }
+            }
         }
     }
 

@@ -39,15 +39,20 @@ class ChatViewModel(
     private var conversationId: String? = null
 
     init {
-        // Load active model info
-        val activeModelId = preferencesRepository.activeModelId
-        if (activeModelId != null) {
-            val model = modelRepository.getModelById(activeModelId)
-            _uiState.update { it.copy(currentModel = model) }
-            if (model?.isDownloaded == true && model.localPath != null) {
-                // Only load if not already loaded to preserve native chat history
-                if (!inferenceEngine.isModelLoaded) {
-                    loadModel(model)
+        // Observe active model changes
+        screenModelScope.launch {
+            preferencesRepository.activeModelIdFlow.collectLatest { activeModelId ->
+                val currentModel = _uiState.value.currentModel
+                if (activeModelId != currentModel?.id) {
+                    val newModel = activeModelId?.let { modelRepository.getModelById(it) }
+                    _uiState.update { it.copy(currentModel = newModel) }
+                    
+                    if (newModel?.isDownloaded == true && newModel.localPath != null) {
+                        // Load if engine is empty OR if we actually switched to a different model
+                        if (!inferenceEngine.isModelLoaded || currentModel != null) {
+                            loadModel(newModel)
+                        }
+                    }
                 }
             }
         }
@@ -63,7 +68,7 @@ class ChatViewModel(
                 ) 
             }
         } else {
-            val convo = chatRepository.createConversation(activeModelId ?: "")
+            val convo = chatRepository.createConversation(preferencesRepository.activeModelId ?: "")
             conversationId = convo.id
             _uiState.update { 
                 it.copy(

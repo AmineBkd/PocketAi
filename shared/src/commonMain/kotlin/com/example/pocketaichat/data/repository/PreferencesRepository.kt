@@ -12,6 +12,9 @@ class PreferencesRepository {
     private val _isDarkThemeFlow = MutableStateFlow(settings.getBoolean(KEY_DARK_THEME, true))
     val isDarkThemeFlow: StateFlow<Boolean> = _isDarkThemeFlow.asStateFlow()
 
+    private val _activeModelIdFlow = MutableStateFlow(settings.getStringOrNull(KEY_ACTIVE_MODEL_ID))
+    val activeModelIdFlow: StateFlow<String?> = _activeModelIdFlow.asStateFlow()
+
     companion object {
         private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
         private const val KEY_ACTIVE_MODEL_ID = "active_model_id"
@@ -35,6 +38,7 @@ class PreferencesRepository {
             } else {
                 settings.remove(KEY_ACTIVE_MODEL_ID)
             }
+            _activeModelIdFlow.value = value
         }
 
     var savedConversationsJson: String?
