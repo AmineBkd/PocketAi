@@ -14,6 +14,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -30,6 +32,9 @@ fun ChatInput(
     isGenerating: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.background,
@@ -96,7 +101,11 @@ fun ChatInput(
                 } else {
                     // Send button
                     IconButton(
-                        onClick = onSend,
+                        onClick = {
+                            keyboardController?.hide()
+                            focusManager.clearFocus()
+                            onSend()
+                        },
                         enabled = value.isNotBlank(),
                         modifier = Modifier
                             .size(48.dp)

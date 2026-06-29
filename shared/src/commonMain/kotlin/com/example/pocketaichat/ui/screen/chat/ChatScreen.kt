@@ -166,7 +166,7 @@ class ChatScreen : Screen {
                                 autoScrollEnabled = true
                                 delay(50)
                                 if (uiState.messages.isNotEmpty()) {
-                                    listState.animateScrollToItem(uiState.messages.size)
+                                    listState.scrollToItem(uiState.messages.size)
                                 }
                             } else if (autoScrollEnabled && uiState.messages.isNotEmpty()) {
                                 delay(50) // wait for layout pass
