@@ -146,7 +146,7 @@ class ChatScreen : Screen {
 
                         // If user reaches the bottom manually, re-enable auto-scroll
                         LaunchedEffect(isAtBottom) {
-                            if (isAtBottom && !uiState.isGenerating) {
+                            if (isAtBottom) {
                                 autoScrollEnabled = true
                             }
                         }
@@ -159,10 +159,16 @@ class ChatScreen : Screen {
                             }
                         }
 
-                        // When generation finishes, the copy icon might appear and expand the layout.
-                        // Scroll to bottom one last time if we are auto-scrolling.
+                        // Ensure we always follow when a new generation starts.
+                        // And when generation finishes, scroll one last time if we are auto-scrolling to show the copy icon.
                         LaunchedEffect(uiState.isGenerating) {
-                            if (!uiState.isGenerating && autoScrollEnabled && uiState.messages.isNotEmpty()) {
+                            if (uiState.isGenerating) {
+                                autoScrollEnabled = true
+                                delay(50)
+                                if (uiState.messages.isNotEmpty()) {
+                                    listState.animateScrollToItem(uiState.messages.size)
+                                }
+                            } else if (autoScrollEnabled && uiState.messages.isNotEmpty()) {
                                 delay(50) // wait for layout pass
                                 listState.animateScrollToItem(uiState.messages.size)
                             }
