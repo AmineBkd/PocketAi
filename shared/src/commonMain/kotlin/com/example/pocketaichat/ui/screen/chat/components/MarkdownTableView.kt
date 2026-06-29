@@ -1,5 +1,8 @@
 package com.example.pocketaichat.ui.screen.chat.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -9,9 +12,17 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +66,7 @@ fun MarkdownTableView(
             .fillMaxWidth()
             .padding(vertical = 8.dp)
             .clip(RoundedCornerShape(8.dp))
+            .horizontalScrollbar(scrollState, color = MaterialTheme.colorScheme.primary)
     ) {
         Column(
             modifier = Modifier.horizontalScroll(scrollState)
@@ -119,6 +131,47 @@ fun MarkdownTableView(
                     HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun Modifier.horizontalScrollbar(
+    state: ScrollState,
+    color: Color = Color.Gray,
+    thickness: androidx.compose.ui.unit.Dp = 4.dp
+): Modifier {
+    val isScrollInProgress = state.isScrollInProgress
+    var hasScrolled by remember { mutableStateOf(false) }
+    
+    LaunchedEffect(isScrollInProgress) {
+        if (isScrollInProgress) {
+            hasScrolled = true
+        }
+    }
+    
+    val showScrollbar = isScrollInProgress || !hasScrolled
+    
+    val alpha by animateFloatAsState(
+        targetValue = if (showScrollbar) 0.5f else 0f,
+        animationSpec = tween(durationMillis = if (showScrollbar) 150 else 1000)
+    )
+    
+    return this.drawWithContent {
+        drawContent()
+        if (state.maxValue > 0 && alpha > 0f) {
+            val visibleWidth = size.width
+            val contentWidth = visibleWidth + state.maxValue
+            val scrollbarWidth = (visibleWidth / contentWidth) * visibleWidth
+            val offsetX = (state.value.toFloat() / state.maxValue) * (visibleWidth - scrollbarWidth)
+            
+            drawRoundRect(
+                color = color,
+                alpha = alpha,
+                topLeft = Offset(offsetX, size.height - thickness.toPx() - 4.dp.toPx()),
+                size = Size(scrollbarWidth, thickness.toPx()),
+                cornerRadius = CornerRadius(thickness.toPx() / 2, thickness.toPx() / 2)
+            )
         }
     }
 }
