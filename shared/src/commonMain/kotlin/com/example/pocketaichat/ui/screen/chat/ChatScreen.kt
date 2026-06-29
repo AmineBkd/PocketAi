@@ -21,6 +21,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
@@ -430,7 +438,12 @@ private fun ChatDrawerContent(
         Spacer(Modifier.height(16.dp))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         Spacer(Modifier.height(8.dp))
-        LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
+        
+        val listState = rememberLazyListState()
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxWidth().weight(1f).verticalScrollbar(listState)
+        ) {
             items(conversations) { convo ->
                 val isActive = convo.id == activeConversationId
                 NavigationDrawerItem(
@@ -580,6 +593,67 @@ private fun EmptyChatState(
                 onClick = onManageModelsClick
             ) {
                 Text("Select or Download a Model")
+            }
+        }
+    }
+}
+
+@Composable
+private fun Modifier.verticalScrollbar(
+    state: LazyListState,
+    color: Color = Color.Gray,
+    thickness: androidx.compose.ui.unit.Dp = 4.dp
+): Modifier {
+    val isScrollInProgress = state.isScrollInProgress
+    var hasScrolled by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isScrollInProgress) {
+        if (isScrollInProgress) {
+            hasScrolled = true
+        }
+    }
+
+    val isAtTop = !state.canScrollBackward
+    val isAtBottom = !state.canScrollForward
+
+    val showScrollbar = isScrollInProgress || !hasScrolled || isAtTop || isAtBottom
+
+    val alpha by animateFloatAsState(
+        targetValue = if (showScrollbar) 0.5f else 0f,
+        animationSpec = tween(durationMillis = if (showScrollbar) 150 else 1000)
+    )
+
+    return this.drawWithContent {
+        drawContent()
+        if (alpha > 0f) {
+            val layoutInfo = state.layoutInfo
+            val totalItems = layoutInfo.totalItemsCount
+            val visibleItems = layoutInfo.visibleItemsInfo
+
+            if (totalItems > 0 && visibleItems.isNotEmpty()) {
+                val firstItem = visibleItems.first()
+                val viewportHeight = layoutInfo.viewportSize.height.toFloat()
+
+                val averageItemHeight = visibleItems.sumOf { it.size }.toFloat() / visibleItems.size
+                val estimatedTotalHeight = averageItemHeight * totalItems
+
+                if (estimatedTotalHeight > viewportHeight) {
+                    val scrollbarHeight = ((viewportHeight / estimatedTotalHeight) * viewportHeight).coerceAtLeast(20.dp.toPx())
+                    
+                    val scrollOffset = (firstItem.index * averageItemHeight) - firstItem.offset
+                    val maxScrollOffset = estimatedTotalHeight - viewportHeight
+                    val progress = if (maxScrollOffset > 0) (scrollOffset / maxScrollOffset).coerceIn(0f, 1f) else 0f
+                    
+                    val offsetY = progress * (viewportHeight - scrollbarHeight)
+                    
+                    drawRoundRect(
+                        color = color,
+                        alpha = alpha,
+                        topLeft = Offset(size.width - thickness.toPx() - 4.dp.toPx(), offsetY),
+                        size = Size(thickness.toPx(), scrollbarHeight),
+                        cornerRadius = CornerRadius(thickness.toPx() / 2, thickness.toPx() / 2)
+                    )
+                }
             }
         }
     }
