@@ -2,6 +2,7 @@ package com.example.pocketaichat.ui.screen.chat
 
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.*
@@ -418,7 +419,14 @@ private fun ChatDrawerContent(
             items(conversations) { convo ->
                 val isActive = convo.id == activeConversationId
                 NavigationDrawerItem(
-                    label = { Text(convo.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    label = {
+                        Text(
+                            text = convo.title,
+                            maxLines = 1,
+                            overflow = if (isActive) TextOverflow.Clip else TextOverflow.Ellipsis,
+                            modifier = if (isActive) Modifier.basicMarquee() else Modifier
+                        )
+                    },
                     selected = isActive,
                     onClick = { onChatSelected(convo.id) },
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
