@@ -177,7 +177,23 @@ class ChatViewModel(
 
     fun modifyMessage(aiMessageId: String) {
         val currentConvoId = conversationId ?: return
-        val userText = chatRepository.rewindToMessage(currentConvoId, aiMessageId, inferenceEngine)
+        
+        val isCurrentlyGenerating = chatRepository.isGenerating.value
+        if (isCurrentlyGenerating) {
+            stopGeneration()
+        }
+        
+        // If we were generating, stopGeneration() already scheduled a safe background native clearHistory.
+        // Doing it synchronously here would cause a SIGSEGV race condition!
+        val shouldClearNatively = !isCurrentlyGenerating
+        
+        val userText = chatRepository.rewindToMessage(
+            conversationId = currentConvoId, 
+            aiMessageId = aiMessageId, 
+            inferenceEngine = inferenceEngine,
+            clearHistoryNatively = shouldClearNatively
+        )
+        
         if (userText != null) {
             _uiState.update { it.copy(inputText = userText) }
         }
