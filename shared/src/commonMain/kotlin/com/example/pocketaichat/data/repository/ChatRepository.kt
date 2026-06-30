@@ -374,23 +374,22 @@ class ChatRepository(
             }
         }
         
-        // Ensure we don't crash the native MediaPipe engine if it's currently in its very first delicate initialization phase.
+        // Set the stop flag so the Coroutine knows to safely abort the native engine and wind down.
+        // We MUST NOT cancel the Kotlin Coroutine (generationJob?.cancel())! If we kill the Kotlin job,
+        // it cannot `.join()` properly in the next generation, which leaves the native C++ engine 
+        // running rampant in the background and causes a native deadlock (dead chat) when the user hits Send again.
         val state = currentGenerationState
         if (state != null) {
+            state.isStopRequested = true
+            
+            // If the model is fully warmed up or already past its delicate initialization phase,
+            // we can safely pull the plug on the native C++ engine immediately in the background.
+            // Otherwise, we leave the C++ engine alone and let the Coroutine safely trigger the 
+            // cancellation as soon as the first token arrives (to prevent SIGSEGV).
             if (hasWarmedUp || state.hasEmittedFirstToken) {
-                // 2. Kill the Kotlin Flow so we instantly drop all residual C++ tokens
-                generationJob?.cancel()
-                
-                // 3. Protect the sacred Main Thread! Run C++ cancellation in background IO.
                 repositoryScope.launch {
                     inferenceEngine.cancelGeneration()
                 }
-            } else {
-                // 4. UN-SAFE TO CANCEL NOW! 
-                // The model is deeply initializing (loading KV cache/compiling graph for the first time).
-                // Calling cancelProcess() now causes a SIGSEGV. We set the flag so the coroutine will 
-                // safely cancel it in the background as soon as the first token arrives.
-                state.isStopRequested = true
             }
         }
     }
