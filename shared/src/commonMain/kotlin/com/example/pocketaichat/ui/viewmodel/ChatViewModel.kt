@@ -219,14 +219,9 @@ class ChatViewModel(
         
         val success = fileExporter.exportMarkdown(filename, markdownContent)
         if (success) {
-            _uiState.update { it.copy(exportMessage = "Chat exported as $filename successfully") }
+            showSnackbarMessage("Chat exported as $filename successfully")
         } else {
-            _uiState.update { it.copy(exportMessage = "Failed to export chat") }
-        }
-
-        screenModelScope.launch {
-            kotlinx.coroutines.delay(3000)
-            dismissExportMessage()
+            showSnackbarMessage("Failed to export chat")
         }
     }
 
@@ -252,7 +247,15 @@ class ChatViewModel(
         }
     }
 
-    fun dismissExportMessage() {
+    fun showSnackbarMessage(message: String) {
+        _uiState.update { it.copy(exportMessage = message) }
+        screenModelScope.launch {
+            kotlinx.coroutines.delay(3000)
+            dismissSnackbarMessage()
+        }
+    }
+
+    fun dismissSnackbarMessage() {
         _uiState.update { it.copy(exportMessage = null) }
     }
 

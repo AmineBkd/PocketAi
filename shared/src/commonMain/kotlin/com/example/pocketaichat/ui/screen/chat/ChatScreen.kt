@@ -67,9 +67,13 @@ class ChatScreen : Screen {
 
         com.example.pocketaichat.ui.screen.chat.components.FilePicker(
             show = showFilePicker,
-            onFilePicked = { _, content ->
+            onFilePicked = { filename, content ->
                 showFilePicker = false
-                viewModel.importChat(content)
+                if (filename.endsWith(".md", ignoreCase = true)) {
+                    viewModel.importChat(content)
+                } else {
+                    viewModel.showSnackbarMessage("Only .md files are supported")
+                }
             },
             onDismiss = { showFilePicker = false }
         )
@@ -311,7 +315,7 @@ class ChatScreen : Screen {
                             .align(Alignment.BottomCenter)
                             .padding(16.dp),
                         action = {
-                            TextButton(onClick = viewModel::dismissExportMessage) {
+                            TextButton(onClick = viewModel::dismissSnackbarMessage) {
                                 Text("Dismiss", color = MaterialTheme.colorScheme.primary)
                             }
                         },
@@ -458,7 +462,7 @@ private fun ChatDrawerContent(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
                 )
             ) {
-                Text("+ New Chat", style = MaterialTheme.typography.titleMedium)
+                Text("New Chat", style = MaterialTheme.typography.titleMedium)
             }
             
             Spacer(Modifier.width(8.dp))
