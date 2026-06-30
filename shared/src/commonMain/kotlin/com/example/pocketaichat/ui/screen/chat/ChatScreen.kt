@@ -297,12 +297,16 @@ class ChatScreen : Screen {
                             .padding(16.dp),
                         action = {
                             TextButton(onClick = viewModel::dismissExportMessage) {
-                                Text("Dismiss", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                Text("Dismiss", color = MaterialTheme.colorScheme.primary)
                             }
                         },
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
                     ) {
-                        Text(msg, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(
+                            text = msg, 
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
                     }
                 }
             }
