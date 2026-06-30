@@ -62,5 +62,34 @@ class MainActivity : ComponentActivity() {
 
             App()
         }
+        handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: android.content.Intent) {
+        if (intent.action == android.content.Intent.ACTION_VIEW) {
+            val uri = intent.data
+            if (uri != null) {
+                try {
+                    val content = contentResolver.openInputStream(uri)?.use { it.bufferedReader().readText() }
+                    if (content != null) {
+                        val chatRepo: com.example.pocketaichat.data.repository.ChatRepository by inject()
+                        val prefsRepo: com.example.pocketaichat.data.repository.PreferencesRepository by inject()
+                        val activeModel = prefsRepo.activeModelId ?: "unknown"
+                        chatRepo.importChatFromMarkdown(content, activeModel)
+                        
+                        // Clear intent to prevent re-importing on Activity recreation
+                        intent.action = android.content.Intent.ACTION_MAIN
+                        intent.data = null
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        }
     }
 }

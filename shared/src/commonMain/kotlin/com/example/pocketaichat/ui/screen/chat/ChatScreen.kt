@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.interaction.DragInteraction
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.koinScreenModel
@@ -62,6 +63,16 @@ class ChatScreen : Screen {
 
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val coroutineScope = rememberCoroutineScope()
+        var showFilePicker by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+
+        com.example.pocketaichat.ui.screen.chat.components.FilePicker(
+            show = showFilePicker,
+            onFilePicked = { _, content ->
+                showFilePicker = false
+                viewModel.importChat(content)
+            },
+            onDismiss = { showFilePicker = false }
+        )
 
         ModalNavigationDrawer(
             drawerState = drawerState,
@@ -79,6 +90,10 @@ class ChatScreen : Screen {
                     },
                     onChatDeleted = { id ->
                         viewModel.deleteChat(id)
+                    },
+                    onImportClicked = {
+                        showFilePicker = true
+                        coroutineScope.launch { drawerState.close() }
                     }
                 )
             }
@@ -421,7 +436,8 @@ private fun ChatDrawerContent(
     activeConversationId: String?,
     onNewChat: () -> Unit,
     onChatSelected: (String) -> Unit,
-    onChatDeleted: (String) -> Unit
+    onChatDeleted: (String) -> Unit,
+    onImportClicked: () -> Unit
 ) {
     ModalDrawerSheet(
         modifier = Modifier.width(280.dp),
@@ -429,16 +445,34 @@ private fun ChatDrawerContent(
         drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
     ) {
         Spacer(Modifier.height(16.dp))
-        OutlinedButton(
-            onClick = onNewChat,
+        Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
-            )
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
         ) {
-            Text("+ New Chat", style = MaterialTheme.typography.titleMedium)
+            OutlinedButton(
+                onClick = onNewChat,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                )
+            ) {
+                Text("+ New Chat", style = MaterialTheme.typography.titleMedium)
+            }
+            
+            Spacer(Modifier.width(8.dp))
+            
+            androidx.compose.material3.IconButton(
+                onClick = onImportClicked,
+                modifier = Modifier.size(48.dp)
+            ) {
+                androidx.compose.material3.Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Import Chat",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
         }
         Spacer(Modifier.height(16.dp))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))

@@ -92,7 +92,8 @@ class ChatViewModel(
                     _uiState.update { 
                         it.copy(
                             messages = convo.messages,
-                            activeConversationId = convo.id
+                            activeConversationId = convo.id,
+                            inputText = ""
                         ) 
                     }
                 } else {
@@ -226,6 +227,28 @@ class ChatViewModel(
         screenModelScope.launch {
             kotlinx.coroutines.delay(3000)
             dismissExportMessage()
+        }
+    }
+
+    fun importChat(markdownContent: String) {
+        screenModelScope.launch {
+            kotlinx.coroutines.delay(100)
+            val currentModelId = _uiState.value.currentModel?.id ?: preferencesRepository.activeModelId ?: "unknown"
+            val importedConvoId = chatRepository.importChatFromMarkdown(markdownContent, currentModelId)
+            if (importedConvoId != null) {
+                val convo = chatRepository.conversations.value.find { it.id == importedConvoId }
+                if (convo != null) {
+                    conversationId = convo.id
+                    _uiState.update { 
+                        it.copy(
+                            messages = convo.messages,
+                            activeConversationId = convo.id,
+                            inputText = ""
+                        ) 
+                    }
+                }
+                switchChat(importedConvoId)
+            }
         }
     }
 

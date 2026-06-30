@@ -101,6 +101,72 @@ class ChatRepository(
         return conversation
     }
 
+    fun importChatFromMarkdown(markdownContent: String, activeModelId: String): String? {
+        try {
+            val lines = markdownContent.lines()
+            var title = "Imported Chat"
+            if (lines.isNotEmpty() && lines.first().startsWith("# ")) {
+                title = lines.first().substring(2).trim()
+            }
+            
+            val messages = mutableListOf<ChatMessage>()
+            var currentRole: com.example.pocketaichat.data.model.MessageRole? = null
+            var currentContent = StringBuilder()
+            
+            for (i in 1 until lines.size) {
+                val line = lines[i]
+                if (line.startsWith("**User**:")) {
+                    if (currentRole != null) {
+                        messages.add(
+                            if (currentRole == com.example.pocketaichat.data.model.MessageRole.USER) 
+                                ChatMessage.user(content = currentContent.toString().trim())
+                            else 
+                                ChatMessage.ai(content = currentContent.toString().trim())
+                        )
+                    }
+                    currentRole = com.example.pocketaichat.data.model.MessageRole.USER
+                    currentContent = StringBuilder()
+                } else if (line.startsWith("**AI**:")) {
+                    if (currentRole != null) {
+                        messages.add(
+                            if (currentRole == com.example.pocketaichat.data.model.MessageRole.USER) 
+                                ChatMessage.user(content = currentContent.toString().trim())
+                            else 
+                                ChatMessage.ai(content = currentContent.toString().trim())
+                        )
+                    }
+                    currentRole = com.example.pocketaichat.data.model.MessageRole.AI
+                    currentContent = StringBuilder()
+                } else {
+                    if (currentRole != null) {
+                        currentContent.append(line).append("\n")
+                    }
+                }
+            }
+            if (currentRole != null) {
+                messages.add(
+                    if (currentRole == com.example.pocketaichat.data.model.MessageRole.USER) 
+                        ChatMessage.user(content = currentContent.toString().trim())
+                    else 
+                        ChatMessage.ai(content = currentContent.toString().trim())
+                )
+            }
+            
+            val conversation = Conversation.create(activeModelId).copy(
+                title = title,
+                messages = messages
+            )
+            
+            _conversations.update { it + conversation }
+            _activeConversation.value = conversation
+            requestSaveConversations()
+            return conversation.id
+        } catch (e: Exception) {
+            e.printStackTrace()
+            return null
+        }
+    }
+
     fun setActiveConversation(conversationId: String) {
         _activeConversation.value = _conversations.value.find { it.id == conversationId }
     }
