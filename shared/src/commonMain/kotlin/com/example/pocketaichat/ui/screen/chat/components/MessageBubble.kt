@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.Icon
@@ -30,7 +30,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 @Composable
 fun MessageBubble(
     message: ChatMessage,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onModifyMessage: (() -> Unit)? = null
 ) {
     val isUser = message.role == MessageRole.USER
     val isError = message.isError
@@ -187,6 +188,19 @@ fun MessageBubble(
                                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                                     horizontalArrangement = Arrangement.End
                                 ) {
+                                    if (onModifyMessage != null) {
+                                        IconButton(
+                                            onClick = onModifyMessage,
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Edit,
+                                                contentDescription = "Modify message",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
                                     IconButton(
                                         onClick = { clipboardManager.setText(AnnotatedString(message.content)) },
                                         modifier = Modifier.size(32.dp)

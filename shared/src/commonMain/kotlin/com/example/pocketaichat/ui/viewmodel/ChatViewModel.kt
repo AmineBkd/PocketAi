@@ -165,6 +165,14 @@ class ChatViewModel(
         chatRepository.deleteConversation(targetConversationId, inferenceEngine)
     }
 
+    fun modifyMessage(aiMessageId: String) {
+        val currentConvoId = conversationId ?: return
+        val userText = chatRepository.rewindToMessage(currentConvoId, aiMessageId, inferenceEngine)
+        if (userText != null) {
+            _uiState.update { it.copy(inputText = userText) }
+        }
+    }
+
     fun exportCurrentChat() {
         val convoId = conversationId ?: return
         val currentConvo = _uiState.value.conversations.find { it.id == convoId } ?: return

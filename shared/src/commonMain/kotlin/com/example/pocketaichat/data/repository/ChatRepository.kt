@@ -160,6 +160,38 @@ class ChatRepository(
         inferenceEngine?.clearHistory(conversationId)
     }
 
+    fun rewindToMessage(conversationId: String, aiMessageId: String, inferenceEngine: LlmInferenceEngine? = null): String? {
+        val currentConvos = _conversations.value
+        val convo = currentConvos.find { it.id == conversationId } ?: return null
+        val messages = convo.messages
+        
+        val aiMsgIndex = messages.indexOfFirst { it.id == aiMessageId }
+        if (aiMsgIndex == -1) return null
+        
+        // Find the user message immediately preceding it
+        val userMsgIndex = aiMsgIndex - 1
+        if (userMsgIndex < 0 || messages[userMsgIndex].role != com.example.pocketaichat.data.model.MessageRole.USER) return null
+        
+        val userText = messages[userMsgIndex].content
+        
+        // Keep everything before the user message
+        val newMessages = messages.take(userMsgIndex)
+        
+        _conversations.update { list ->
+            list.map { c ->
+                if (c.id == conversationId) c.copy(messages = newMessages) else c
+            }
+        }
+        if (_activeConversation.value?.id == conversationId) {
+            _activeConversation.value = _conversations.value.find { it.id == conversationId }
+        }
+        requestSaveConversations()
+        
+        inferenceEngine?.clearHistory(conversationId)
+        
+        return userText
+    }
+
     fun generateResponse(
         conversationId: String,
         text: String,

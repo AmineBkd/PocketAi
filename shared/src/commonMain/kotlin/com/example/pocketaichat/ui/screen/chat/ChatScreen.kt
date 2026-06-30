@@ -200,7 +200,8 @@ class ChatScreen : Screen {
                                     key = { it.id }
                                 ) { message ->
                                     MessageBubble(
-                                        message = message
+                                        message = message,
+                                        onModifyMessage = { viewModel.modifyMessage(message.id) }
                                     )
                                 }
                                 // Dummy item to serve as a reliable scroll anchor
