@@ -166,7 +166,7 @@ class AndroidLlmEngine : LlmInferenceEngine {
     }
 
     override fun cancelGeneration() {
-        // LiteRT-LM handles cancellation via coroutine cancellation
+        activeConversations.values.forEach { it.cancelProcess() }
     }
 
     override suspend fun unloadModel() {

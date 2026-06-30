@@ -138,12 +138,22 @@ class ChatViewModel(
             text = text,
             inferenceEngine = inferenceEngine,
             model = _uiState.value.currentModel,
-            preferencesRepository = preferencesRepository
+            preferencesRepository = preferencesRepository,
+            onRewind = { userText ->
+                _uiState.update { it.copy(inputText = userText) }
+            }
         )
     }
 
     fun stopGeneration() {
-        chatRepository.stopGeneration(inferenceEngine)
+        val currentConvoId = conversationId ?: return
+        chatRepository.stopGeneration(
+            conversationId = currentConvoId, 
+            inferenceEngine = inferenceEngine,
+            onRewind = { userText ->
+                _uiState.update { it.copy(inputText = userText) }
+            }
+        )
     }
 
     fun clearChat() {

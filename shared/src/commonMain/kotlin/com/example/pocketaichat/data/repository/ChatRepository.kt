@@ -33,6 +33,11 @@ class ChatRepository(
     private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var generationJob: Job? = null
     private var saveJob: Job? = null
+    
+    // State tracking for safe cancellation
+    @Volatile private var hasWarmedUp = false
+    @Volatile private var hasEmittedFirstToken = false
+    @Volatile private var isStopRequested = false
 
     init {
         loadConversations()
@@ -43,8 +48,16 @@ class ChatRepository(
             val savedJson = preferencesRepository.savedConversationsJson
             if (!savedJson.isNullOrBlank()) {
                 val parsed = json.decodeFromString<List<Conversation>>(savedJson)
-                _conversations.value = parsed
-                _activeConversation.value = parsed.maxByOrNull { it.updatedAt } ?: parsed.firstOrNull()
+                
+                // Clean up stranded empty AI bubbles and their dangling user prompts from previous sessions
+                val cleaned = parsed.map { convo ->
+                    convo.copy(
+                        messages = cleanupStrandedMessages(convo.messages)
+                    )
+                }
+                
+                _conversations.value = cleaned
+                _activeConversation.value = cleaned.maxByOrNull { it.updatedAt } ?: cleaned.firstOrNull()
             }
         } catch (e: Exception) {
             e.printStackTrace()
@@ -160,7 +173,12 @@ class ChatRepository(
         inferenceEngine?.clearHistory(conversationId)
     }
 
-    fun rewindToMessage(conversationId: String, aiMessageId: String, inferenceEngine: LlmInferenceEngine? = null): String? {
+    fun rewindToMessage(
+        conversationId: String, 
+        aiMessageId: String, 
+        inferenceEngine: LlmInferenceEngine? = null,
+        clearHistoryNatively: Boolean = true
+    ): String? {
         val currentConvos = _conversations.value
         val convo = currentConvos.find { it.id == conversationId } ?: return null
         val messages = convo.messages
@@ -187,7 +205,9 @@ class ChatRepository(
         }
         requestSaveConversations()
         
-        inferenceEngine?.clearHistory(conversationId)
+        if (clearHistoryNatively) {
+            inferenceEngine?.clearHistory(conversationId)
+        }
         
         return userText
     }
@@ -197,10 +217,13 @@ class ChatRepository(
         text: String,
         inferenceEngine: LlmInferenceEngine,
         model: AiModel?,
-        preferencesRepository: PreferencesRepository
+        preferencesRepository: PreferencesRepository,
+        onRewind: ((String) -> Unit)? = null
     ) {
         if (_isGenerating.value) return
         _isGenerating.value = true
+        isStopRequested = false
+        hasEmittedFirstToken = false
 
         // Add user message
         val userMessage = ChatMessage.user(text)
@@ -211,6 +234,7 @@ class ChatRepository(
         addMessage(conversationId, aiMessage)
 
         generationJob = repositoryScope.launch {
+            val fullResponse = StringBuilder()
             try {
                 if (!inferenceEngine.isModelLoaded) {
                     val path = model?.localPath
@@ -221,10 +245,23 @@ class ChatRepository(
                     }
                 }
 
-                val fullResponse = StringBuilder()
                 val currentMessages = _conversations.value.find { it.id == conversationId }?.messages ?: emptyList()
                 
+                var safeCancelTriggered = false
                 inferenceEngine.generateResponse(conversationId, currentMessages).collect { token ->
+                    hasEmittedFirstToken = true
+                    hasWarmedUp = true
+                    
+                    if (isStopRequested) {
+                        if (!safeCancelTriggered) {
+                            safeCancelTriggered = true
+                            inferenceEngine.cancelGeneration()
+                        }
+                        // Ignore this token and subsequent tokens while the C++ engine winds down natively!
+                        // Do NOT throw CancellationException here because detaching the flow causes a SIGSEGV.
+                        return@collect 
+                    }
+                    
                     fullResponse.append(token)
                     val updatedMsg = aiMessage.copy(
                         content = fullResponse.toString(),
@@ -233,28 +270,136 @@ class ChatRepository(
                     updateLastMessage(conversationId, updatedMsg)
                 }
 
-                // Mark streaming complete
-                val finalMsg = aiMessage.copy(
-                    content = fullResponse.toString(),
-                    isStreaming = false
-                )
-                updateLastMessage(conversationId, finalMsg)
+                if (!isStopRequested) {
+                    val finalMsg = aiMessage.copy(
+                        content = fullResponse.toString(),
+                        isStreaming = false
+                    )
+                    updateLastMessage(conversationId, finalMsg)
+                }
 
             } catch (e: Exception) {
-                val errorMsg = ChatMessage.error(
-                    e.message ?: "Failed to generate response"
-                )
-                updateLastMessage(conversationId, errorMsg)
+                if (e is kotlinx.coroutines.CancellationException) {
+                    throw e // Propagate normal cancellation
+                }
+                
+                if (!isStopRequested) {
+                    val errorMsg = ChatMessage.error(
+                        e.message ?: "Failed to generate response"
+                    )
+                    updateLastMessage(conversationId, errorMsg)
+                }
             } finally {
-                _isGenerating.value = false
+                if (_isGenerating.value) {
+                    _isGenerating.value = false
+                }
+                
+                if (isStopRequested) {
+                    // Safe to clear history now because the JNI loop is completely dead.
+                    // Doing this in the background IO thread prevents Main Thread deadlocks.
+                    inferenceEngine.clearHistory(conversationId)
+                }
+                
+                // Cleanup stranded empty AI messages and dangling user prompts
+                _conversations.update { convos ->
+                    convos.map { c ->
+                        if (c.id == conversationId) {
+                            c.copy(messages = cleanupStrandedMessages(c.messages))
+                        } else c
+                    }
+                }
+                if (_activeConversation.value?.id == conversationId) {
+                    _activeConversation.value = _conversations.value.find { it.id == conversationId }
+                }
+                
                 requestSaveConversations()
             }
         }
     }
+    fun stopGeneration(
+        conversationId: String,
+        inferenceEngine: LlmInferenceEngine,
+        onRewind: ((String) -> Unit)? = null
+    ) {
+        if (!_isGenerating.value) return
+        
+        // 1. EAGER UI UPDATE (Main Thread)
+        _isGenerating.value = false 
+        
+        val currentConvos = _conversations.value
+        val convo = currentConvos.find { it.id == conversationId }
+        val aiMessage = convo?.messages?.lastOrNull { it.role == com.example.pocketaichat.data.model.MessageRole.AI }
+        
+        if (aiMessage != null) {
+            val currentText = aiMessage.content
+            if (currentText.isEmpty()) {
+                val userText = rewindToMessage(
+                    conversationId = conversationId, 
+                    aiMessageId = aiMessage.id, 
+                    inferenceEngine = inferenceEngine, 
+                    clearHistoryNatively = false
+                )
+                if (userText != null) {
+                    onRewind?.invoke(userText)
+                }
+            } else {
+                val finalMsg = aiMessage.copy(
+                    isStreaming = false
+                )
+                updateLastMessage(conversationId, finalMsg)
+            }
+        }
+        
+        // Ensure we don't crash the native MediaPipe engine if it's currently in its very first delicate initialization phase.
+        if (hasWarmedUp || hasEmittedFirstToken) {
+            // 2. Kill the Kotlin Flow so we instantly drop all residual C++ tokens
+            generationJob?.cancel()
+            
+            // 3. Protect the sacred Main Thread! Run C++ cancellation in background IO.
+            repositoryScope.launch {
+                inferenceEngine.cancelGeneration()
+            }
+        } else {
+            // 4. UN-SAFE TO CANCEL NOW! 
+            // The model is deeply initializing (loading KV cache/compiling graph for the first time).
+            // Calling cancelProcess() now causes a SIGSEGV. We set the flag so the coroutine will 
+            // safely cancel it in the background as soon as the first token arrives.
+            isStopRequested = true
+        }
+    }
 
-    fun stopGeneration(inferenceEngine: LlmInferenceEngine) {
-        generationJob?.cancel()
-        inferenceEngine.cancelGeneration()
-        _isGenerating.value = false
+    private fun cleanupStrandedMessages(messages: List<ChatMessage>): List<ChatMessage> {
+        val result = mutableListOf<ChatMessage>()
+        var i = 0
+        while (i < messages.size) {
+            val msg = messages[i]
+            
+            if (msg.role == com.example.pocketaichat.data.model.MessageRole.USER) {
+                // Find if it has a valid, non-blank AI response directly following it
+                var hasValidAiResponse = false
+                if (i + 1 < messages.size) {
+                    val nextMsg = messages[i + 1]
+                    if (nextMsg.role == com.example.pocketaichat.data.model.MessageRole.AI && nextMsg.content.isNotBlank()) {
+                        hasValidAiResponse = true
+                    }
+                }
+                
+                // If the user prompt is completely dangling or followed by a ghost/empty AI bubble, nuke it!
+                if (!hasValidAiResponse) {
+                    i++
+                    continue
+                }
+            }
+            
+            // If it is an empty AI bubble (it shouldn't be added anyway based on above, but just to be fully safe), nuke it!
+            if (msg.role == com.example.pocketaichat.data.model.MessageRole.AI && msg.content.isBlank()) {
+                i++
+                continue
+            }
+            
+            result.add(msg)
+            i++
+        }
+        return result
     }
 }
