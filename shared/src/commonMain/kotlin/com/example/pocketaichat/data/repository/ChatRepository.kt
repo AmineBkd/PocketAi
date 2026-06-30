@@ -197,8 +197,10 @@ class ChatRepository(
         
         val userText = messages[userMsgIndex].content
         
-        // Keep everything before the user message
-        val newMessages = messages.take(userMsgIndex)
+        // Remove only the specific user message and its corresponding AI message
+        val newMessages = messages.filterIndexed { index, _ -> 
+            index != userMsgIndex && index != aiMsgIndex 
+        }
         
         _conversations.update { list ->
             list.map { c ->
