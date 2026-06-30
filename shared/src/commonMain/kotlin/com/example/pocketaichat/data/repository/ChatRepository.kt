@@ -36,8 +36,13 @@ class ChatRepository(
     
     // State tracking for safe cancellation
     @Volatile private var hasWarmedUp = false
-    @Volatile private var hasEmittedFirstToken = false
-    @Volatile private var isStopRequested = false
+    
+    private class GenerationState {
+        @Volatile var hasEmittedFirstToken = false
+        @Volatile var isStopRequested = false
+    }
+    
+    @Volatile private var currentGenerationState: GenerationState? = null
 
     init {
         loadConversations()
@@ -222,8 +227,9 @@ class ChatRepository(
     ) {
         if (_isGenerating.value) return
         _isGenerating.value = true
-        isStopRequested = false
-        hasEmittedFirstToken = false
+        
+        val state = GenerationState()
+        currentGenerationState = state
 
         // Add user message
         val userMessage = ChatMessage.user(text)
@@ -233,7 +239,18 @@ class ChatRepository(
         val aiMessage = ChatMessage.ai(isStreaming = true)
         addMessage(conversationId, aiMessage)
 
+        val oldJob = generationJob
+        
         generationJob = repositoryScope.launch {
+            // Synchronize: Wait for any previous background cancellation to completely finish!
+            // This prevents concurrent JNI overlap if the user spams Send -> Stop -> Send.
+            oldJob?.join()
+            
+            if (state.isStopRequested) {
+                // User aggressively hit Stop while we were waiting in join(). Abort cleanly.
+                return@launch
+            }
+            
             val fullResponse = StringBuilder()
             try {
                 if (!inferenceEngine.isModelLoaded) {
@@ -249,10 +266,10 @@ class ChatRepository(
                 
                 var safeCancelTriggered = false
                 inferenceEngine.generateResponse(conversationId, currentMessages).collect { token ->
-                    hasEmittedFirstToken = true
+                    state.hasEmittedFirstToken = true
                     hasWarmedUp = true
                     
-                    if (isStopRequested) {
+                    if (state.isStopRequested) {
                         if (!safeCancelTriggered) {
                             safeCancelTriggered = true
                             inferenceEngine.cancelGeneration()
@@ -270,7 +287,7 @@ class ChatRepository(
                     updateLastMessage(conversationId, updatedMsg)
                 }
 
-                if (!isStopRequested) {
+                if (!state.isStopRequested) {
                     val finalMsg = aiMessage.copy(
                         content = fullResponse.toString(),
                         isStreaming = false
@@ -283,33 +300,40 @@ class ChatRepository(
                     throw e // Propagate normal cancellation
                 }
                 
-                if (!isStopRequested) {
+                if (!state.isStopRequested) {
                     val errorMsg = ChatMessage.error(
                         e.message ?: "Failed to generate response"
                     )
                     updateLastMessage(conversationId, errorMsg)
                 }
             } finally {
-                if (_isGenerating.value) {
-                    _isGenerating.value = false
+                val isCurrentJob = (currentGenerationState === state)
+                
+                if (isCurrentJob) {
+                    if (_isGenerating.value) {
+                        _isGenerating.value = false
+                    }
                 }
                 
-                if (isStopRequested) {
+                if (state.isStopRequested) {
                     // Safe to clear history now because the JNI loop is completely dead.
                     // Doing this in the background IO thread prevents Main Thread deadlocks.
                     inferenceEngine.clearHistory(conversationId)
                 }
                 
-                // Cleanup stranded empty AI messages and dangling user prompts
-                _conversations.update { convos ->
-                    convos.map { c ->
-                        if (c.id == conversationId) {
-                            c.copy(messages = cleanupStrandedMessages(c.messages))
-                        } else c
+                // Only clean up stranded messages if no new generation has started!
+                // Otherwise, we might accidentally nuke the new generation's placeholder bubble!
+                if (isCurrentJob) {
+                    _conversations.update { convos ->
+                        convos.map { c ->
+                            if (c.id == conversationId) {
+                                c.copy(messages = cleanupStrandedMessages(c.messages))
+                            } else c
+                        }
                     }
-                }
-                if (_activeConversation.value?.id == conversationId) {
-                    _activeConversation.value = _conversations.value.find { it.id == conversationId }
+                    if (_activeConversation.value?.id == conversationId) {
+                        _activeConversation.value = _conversations.value.find { it.id == conversationId }
+                    }
                 }
                 
                 requestSaveConversations()
@@ -351,20 +375,23 @@ class ChatRepository(
         }
         
         // Ensure we don't crash the native MediaPipe engine if it's currently in its very first delicate initialization phase.
-        if (hasWarmedUp || hasEmittedFirstToken) {
-            // 2. Kill the Kotlin Flow so we instantly drop all residual C++ tokens
-            generationJob?.cancel()
-            
-            // 3. Protect the sacred Main Thread! Run C++ cancellation in background IO.
-            repositoryScope.launch {
-                inferenceEngine.cancelGeneration()
+        val state = currentGenerationState
+        if (state != null) {
+            if (hasWarmedUp || state.hasEmittedFirstToken) {
+                // 2. Kill the Kotlin Flow so we instantly drop all residual C++ tokens
+                generationJob?.cancel()
+                
+                // 3. Protect the sacred Main Thread! Run C++ cancellation in background IO.
+                repositoryScope.launch {
+                    inferenceEngine.cancelGeneration()
+                }
+            } else {
+                // 4. UN-SAFE TO CANCEL NOW! 
+                // The model is deeply initializing (loading KV cache/compiling graph for the first time).
+                // Calling cancelProcess() now causes a SIGSEGV. We set the flag so the coroutine will 
+                // safely cancel it in the background as soon as the first token arrives.
+                state.isStopRequested = true
             }
-        } else {
-            // 4. UN-SAFE TO CANCEL NOW! 
-            // The model is deeply initializing (loading KV cache/compiling graph for the first time).
-            // Calling cancelProcess() now causes a SIGSEGV. We set the flag so the coroutine will 
-            // safely cancel it in the background as soon as the first token arrives.
-            isStopRequested = true
         }
     }
 
