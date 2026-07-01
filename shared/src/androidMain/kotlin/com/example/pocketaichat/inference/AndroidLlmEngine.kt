@@ -83,14 +83,23 @@ class AndroidLlmEngine : LlmInferenceEngine {
         }
         
         val promptToSend = if (isNewNativeConversation && validMessages.size > 1) {
+            val isGemma4 = currentConfig.architecture.lowercase().contains("gemma4")
+            
+            val endTurn = if (isGemma4) "<turn|>\n" else "<end_of_turn>\n"
+            val startModel = if (isGemma4) "<|turn>model\n" else "<start_of_turn>model\n"
+            val startUser = if (isGemma4) "<|turn>user\n" else "<start_of_turn>user\n"
+            
             buildString {
-                append("We are continuing a previous conversation. Here is the history so far:\n\n")
-                validMessages.dropLast(1).forEach { msg ->
-                    val role = if (msg.role == com.example.pocketaichat.data.model.MessageRole.USER) "User" else "AI"
-                    append("$role: ${msg.content}\n\n")
+                validMessages.forEachIndexed { index, msg ->
+                    if (index == 0) {
+                        append(msg.content)
+                    } else {
+                        val rolePrefix = if (msg.role == com.example.pocketaichat.data.model.MessageRole.USER) startUser else startModel
+                        append(endTurn)
+                        append(rolePrefix)
+                        append(msg.content)
+                    }
                 }
-                append("Now, please reply to my newest message:\n")
-                append(validMessages.last().content)
             }
         } else {
             validMessages.lastOrNull()?.content ?: ""
@@ -135,14 +144,23 @@ class AndroidLlmEngine : LlmInferenceEngine {
             }
             
             val promptToSend = if (isNewNativeConversation && validMessages.size > 1) {
+                val isGemma4 = currentConfig.architecture.lowercase().contains("gemma4")
+                
+                val endTurn = if (isGemma4) "<turn|>\n" else "<end_of_turn>\n"
+                val startModel = if (isGemma4) "<|turn>model\n" else "<start_of_turn>model\n"
+                val startUser = if (isGemma4) "<|turn>user\n" else "<start_of_turn>user\n"
+                
                 buildString {
-                    append("We are continuing a previous conversation. Here is the history so far:\n\n")
-                    validMessages.dropLast(1).forEach { msg ->
-                        val role = if (msg.role == com.example.pocketaichat.data.model.MessageRole.USER) "User" else "AI"
-                        append("$role: ${msg.content}\n\n")
+                    validMessages.forEachIndexed { index, msg ->
+                        if (index == 0) {
+                            append(msg.content)
+                        } else {
+                            val rolePrefix = if (msg.role == com.example.pocketaichat.data.model.MessageRole.USER) startUser else startModel
+                            append(endTurn)
+                            append(rolePrefix)
+                            append(msg.content)
+                        }
                     }
-                    append("Now, please reply to my newest message:\n")
-                    append(validMessages.last().content)
                 }
             } else {
                 validMessages.lastOrNull()?.content ?: ""

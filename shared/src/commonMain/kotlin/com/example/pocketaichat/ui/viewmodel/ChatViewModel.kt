@@ -285,7 +285,9 @@ class ChatViewModel(
                 inferenceEngine.unloadModel()
                 inferenceEngine.loadModel(
                     model.localPath!!,
-                    preferencesRepository.inferenceConfig
+                    preferencesRepository.inferenceConfig.copy(
+                        architecture = model.architecture
+                    )
                 )
                 _uiState.update { it.copy(isModelLoaded = true, isLoadingModel = false) }
             } catch (e: Exception) {

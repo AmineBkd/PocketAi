@@ -8,5 +8,6 @@ data class InferenceConfig(
     val temperature: Float = 0.8f,
     val topK: Int = 40,
     val topP: Float = 0.95f,
-    val randomSeed: Int = 0
+    val randomSeed: Int = 0,
+    val architecture: String = "gemma2"
 )
